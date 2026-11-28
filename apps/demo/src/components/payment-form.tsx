@@ -61,7 +61,7 @@ export function PaymentForm() {
       setPending((n) => n - 1);
     }
   }
-  const succeeded = result?.status === 'succeeded';
+  const succeeded = Boolean(result);
   return (
     <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr]">
       <section aria-labelledby="payment-title" className="rounded-xl border">
