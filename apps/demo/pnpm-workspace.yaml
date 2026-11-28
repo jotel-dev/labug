@@ -1,9 +1,0 @@
-storeDir: ../web/.pnpm-store
-verifyDepsBeforeRun: false
-ignoreScripts: true
-engineStrict: true
-strictPeerDependencies: true
-saveExact: true
-minimumReleaseAgeExclude:
-  - lucide-react@1.82.0
-  - postcss@8.5.34

@@ -18,6 +18,7 @@ import {
   type Account,
   type PaymentResult,
 } from '@/lib/payment';
+import { simulatedPaymentEvidence } from '@/lib/evidence';
 const fieldClass =
   'mt-2 h-12 w-full rounded-md border border-input bg-white px-3 font-mono text-sm focus-visible:ring-2 focus-visible:ring-primary';
 export function PaymentForm() {
@@ -49,7 +50,9 @@ export function PaymentForm() {
     setResult(null);
     setSubmissions((n) => n + 1);
     try {
-      setResult(await adapter.submit({ recipient, amount }));
+      const payment = await adapter.submit({ recipient, amount });
+      simulatedPaymentEvidence(payment);
+      setResult(payment);
     } catch {
       setError(
         'The adapter did not return a result. No successful payment can be asserted.',

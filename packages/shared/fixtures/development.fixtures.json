@@ -1,0 +1,305 @@
+{
+  "fixture": true,
+  "description": "SIMULATED development responses, not a running engine or real test results.",
+  "scanRequest": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "targetUrl": "http://127.0.0.1:3001/",
+    "repository": {
+      "url": "https://example.invalid/labug-fixture.git",
+      "baseCommit": "1111111111111111111111111111111111111111"
+    },
+    "authorization": {
+      "confirmed": true,
+      "actorId": "fixture-owner",
+      "grantedAt": "2026-11-28T00:00:00.000Z",
+      "expiresAt": "2026-11-28T01:00:00.000Z",
+      "allowedOrigins": ["http://127.0.0.1:3001"],
+      "localDemoOrigin": "http://127.0.0.1:3001"
+    },
+    "limits": {
+      "maxDurationMs": 30000,
+      "maxActions": 20,
+      "maxRetries": 1,
+      "memoryMiB": 256,
+      "cpuMillis": 30000,
+      "maxFuzzCases": 10,
+      "maxEvidenceBytes": 1048576
+    },
+    "seed": "0000000000000001"
+  },
+  "scanJob": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "id": "scan_fixture_v1",
+    "request": {
+      "schemaVersion": "1.0.0-proposed.1",
+      "targetUrl": "http://127.0.0.1:3001/",
+      "repository": {
+        "url": "https://example.invalid/labug-fixture.git",
+        "baseCommit": "1111111111111111111111111111111111111111"
+      },
+      "authorization": {
+        "confirmed": true,
+        "actorId": "fixture-owner",
+        "grantedAt": "2026-11-28T00:00:00.000Z",
+        "expiresAt": "2026-11-28T01:00:00.000Z",
+        "allowedOrigins": ["http://127.0.0.1:3001"],
+        "localDemoOrigin": "http://127.0.0.1:3001"
+      },
+      "limits": {
+        "maxDurationMs": 30000,
+        "maxActions": 20,
+        "maxRetries": 1,
+        "memoryMiB": 256,
+        "cpuMillis": 30000,
+        "maxFuzzCases": 10,
+        "maxEvidenceBytes": 1048576
+      },
+      "seed": "0000000000000001"
+    },
+    "status": "queued",
+    "createdAt": "2026-11-28T00:00:00.000Z",
+    "startedAt": null,
+    "finishedAt": null,
+    "error": null,
+    "phase": "authorization",
+    "bugCount": 0,
+    "confirmedBugCount": 0
+  },
+  "events": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "scanId": "scan_fixture_v1",
+    "after": 0,
+    "items": [
+      {
+        "schemaVersion": "1.0.0-proposed.1",
+        "scanId": "scan_fixture_v1",
+        "sequence": 1,
+        "occurredAt": "2026-11-28T00:00:00.000Z",
+        "type": "scan.status",
+        "data": {
+          "previous": null,
+          "status": "queued",
+          "error": null
+        }
+      }
+    ],
+    "nextAfter": 1,
+    "terminal": false
+  },
+  "bugs": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "scanId": "scan_fixture_v1",
+    "items": [
+      {
+        "schemaVersion": "1.0.0-proposed.1",
+        "id": "bug_fixture_v1",
+        "scanId": "scan_fixture_v1",
+        "status": "confirmed",
+        "title": "Synthetic schema fixture finding",
+        "severity": "low",
+        "impact": "Synthetic metadata only, not an autonomously discovered bug.",
+        "discoveredAt": "2026-11-28T00:00:00.000Z",
+        "reproduction": {
+          "kind": "simulated",
+          "test": {
+            "path": "artifacts/fixture-reproduction.ts",
+            "sha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+            "bytes": 70,
+            "mediaType": "text/x-typescript"
+          },
+          "steps": ["Exercise a synthetic fixture control."],
+          "screenshot": null,
+          "baseline": {
+            "commit": "1111111111111111111111111111111111111111",
+            "testSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+            "outcome": "failed",
+            "exitCode": 1,
+            "assertionFailures": 1,
+            "durationMs": 1,
+            "output": {
+              "path": "artifacts/SIMULATED-fail.txt",
+              "sha256": "ba2f67a685355cbb393719ba36b1aa2eeeb964b6d3e68bd8d6fdbb9979539c74",
+              "bytes": 58,
+              "mediaType": "text/plain"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "proof": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "manifest": {
+      "schemaVersion": "1.0.0-proposed.1",
+      "kind": "simulated",
+      "scanId": "scan_fixture_v1",
+      "bugId": "bug_fixture_v1",
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "repository": {
+        "url": "https://example.invalid/labug-fixture.git",
+        "baseCommit": "1111111111111111111111111111111111111111"
+      },
+      "agent": {
+        "id": "fixture-agent",
+        "buildCommit": "1111111111111111111111111111111111111111",
+        "publicKeyHex": null
+      },
+      "reproduction": {
+        "kind": "simulated",
+        "test": {
+          "path": "artifacts/fixture-reproduction.ts",
+          "sha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+          "bytes": 70,
+          "mediaType": "text/x-typescript"
+        },
+        "steps": ["Exercise a synthetic fixture control."],
+        "screenshot": null,
+        "baseline": {
+          "commit": "1111111111111111111111111111111111111111",
+          "testSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+          "outcome": "failed",
+          "exitCode": 1,
+          "assertionFailures": 1,
+          "durationMs": 1,
+          "output": {
+            "path": "artifacts/SIMULATED-fail.txt",
+            "sha256": "ba2f67a685355cbb393719ba36b1aa2eeeb964b6d3e68bd8d6fdbb9979539c74",
+            "bytes": 58,
+            "mediaType": "text/plain"
+          }
+        }
+      },
+      "patch": {
+        "baseCommit": "1111111111111111111111111111111111111111",
+        "patchCommit": "2222222222222222222222222222222222222222",
+        "diff": {
+          "path": "artifacts/SIMULATED.patch",
+          "sha256": "95f85642159c6ddcf3e089398c6aa40f6273c77a97c2c7e07c4fa7d2311472a2",
+          "bytes": 58,
+          "mediaType": "text/x-diff"
+        },
+        "changedPaths": ["src/fixture.ts"],
+        "reproductionTestSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900"
+      },
+      "validation": {
+        "status": "passed",
+        "reproduction": {
+          "commit": "2222222222222222222222222222222222222222",
+          "testSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+          "outcome": "passed",
+          "exitCode": 0,
+          "assertionFailures": 0,
+          "durationMs": 1,
+          "output": {
+            "path": "artifacts/SIMULATED-pass.txt",
+            "sha256": "2e669a5661279850462e8c976db7cdf5dc5c038064b663469960cb3d3c577c70",
+            "bytes": 59,
+            "mediaType": "text/plain"
+          }
+        },
+        "regressions": [
+          {
+            "commit": "2222222222222222222222222222222222222222",
+            "testSha256": "c3170eefb45dd9b56974102bde7061cce9606f9ab6ff5678cb1d6b31accf0564",
+            "outcome": "passed",
+            "exitCode": 0,
+            "assertionFailures": 0,
+            "durationMs": 1,
+            "output": {
+              "path": "artifacts/SIMULATED-pass.txt",
+              "sha256": "2e669a5661279850462e8c976db7cdf5dc5c038064b663469960cb3d3c577c70",
+              "bytes": 59,
+              "mediaType": "text/plain"
+            }
+          }
+        ]
+      },
+      "sabotage": {
+        "status": "passed",
+        "removed": {
+          "commit": "1111111111111111111111111111111111111111",
+          "testSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+          "outcome": "failed",
+          "exitCode": 1,
+          "assertionFailures": 1,
+          "durationMs": 1,
+          "output": {
+            "path": "artifacts/SIMULATED-fail.txt",
+            "sha256": "ba2f67a685355cbb393719ba36b1aa2eeeb964b6d3e68bd8d6fdbb9979539c74",
+            "bytes": 58,
+            "mediaType": "text/plain"
+          }
+        },
+        "restored": {
+          "commit": "2222222222222222222222222222222222222222",
+          "testSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900",
+          "outcome": "passed",
+          "exitCode": 0,
+          "assertionFailures": 0,
+          "durationMs": 1,
+          "output": {
+            "path": "artifacts/SIMULATED-pass.txt",
+            "sha256": "2e669a5661279850462e8c976db7cdf5dc5c038064b663469960cb3d3c577c70",
+            "bytes": 59,
+            "mediaType": "text/plain"
+          }
+        }
+      },
+      "bisect": {
+        "status": "identified",
+        "goodCommit": "3333333333333333333333333333333333333333",
+        "badCommit": "1111111111111111111111111111111111111111",
+        "culpritCommit": "1111111111111111111111111111111111111111",
+        "reproductionTestSha256": "258e45a3bc6d6db8e6ed2a7b179c7606f762f5e5b24ae90d4db82e671971d900"
+      },
+      "fuzz": {
+        "status": "passed",
+        "seed": "0000000000000001",
+        "casesExecuted": 1,
+        "failures": 0,
+        "durationMs": 1,
+        "output": {
+          "path": "artifacts/SIMULATED-fuzz.json",
+          "sha256": "3b79d41dd3fe2137e9eeff02c44a63b569e26e12ac40c46e7112471f54afe702",
+          "bytes": 84,
+          "mediaType": "application/json"
+        }
+      },
+      "stellarTransactions": [
+        {
+          "kind": "simulated",
+          "label": "fixture",
+          "requestId": "fixture-request",
+          "outcome": "simulated-failure",
+          "message": "Synthetic schema example; no network activity."
+        }
+      ]
+    },
+    "receipt": {
+      "schemaVersion": "1.0.0-proposed.1",
+      "kind": "simulated",
+      "manifestKind": "simulated",
+      "proofId": "a2e2e140a23f9e039c6480cc139ec4ecc620b074b224cd4969f6a649d330e537",
+      "label": "fixture"
+    },
+    "signature": null
+  },
+  "verification": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "status": "fixture-only",
+    "kind": "simulated",
+    "proofId": "a2e2e140a23f9e039c6480cc139ec4ecc620b074b224cd4969f6a649d330e537",
+    "manifestHash": "match",
+    "registry": "not-applicable",
+    "correctness": "not-established"
+  },
+  "health": {
+    "schemaVersion": "1.0.0-proposed.1",
+    "status": "degraded",
+    "components": {
+      "engine": "unavailable",
+      "browser": "unavailable",
+      "stellar": "unavailable"
+    }
+  }
+}

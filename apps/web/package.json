@@ -3,42 +3,38 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.16.1",
-  "engines": {
-    "node": "24.15.0",
-    "pnpm": "12.16.1"
-  },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3000",
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "format:check": "prettier src *.json *.mjs *.yaml --check",
-    "format": "prettier src *.json *.mjs *.yaml --write",
+    "format:check": "prettier . --check",
+    "format": "prettier . --write",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build"
   },
   "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "geist": "1.9.2",
-    "lucide-react": "1.82.0",
-    "@radix-ui/react-slot": "1.5.0",
-    "class-variance-authority": "0.7.1",
-    "clsx": "2.1.1",
-    "tailwind-merge": "3.7.1"
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "geist": "catalog:",
+    "lucide-react": "catalog:",
+    "@radix-ui/react-slot": "catalog:",
+    "class-variance-authority": "catalog:",
+    "clsx": "catalog:",
+    "tailwind-merge": "catalog:",
+    "@labug/shared": "workspace:*"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.5",
-    "tailwindcss": "4.3.5",
-    "postcss": "8.5.34",
-    "typescript": "6.0.3",
-    "@types/node": "24.19.4",
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
-    "eslint": "9.39.1",
-    "eslint-config-next": "16.4.6",
-    "prettier": "3.7.4"
+    "@tailwindcss/postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "postcss": "catalog:",
+    "typescript": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-next": "catalog:",
+    "prettier": "catalog:"
   }
 }

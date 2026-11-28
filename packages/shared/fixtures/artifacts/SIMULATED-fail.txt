@@ -1,0 +1,1 @@
+SIMULATED assertion output for schema/hash fixtures only.
