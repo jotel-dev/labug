@@ -49,7 +49,7 @@ jobs:
       - name: Format, clippy, test, and build Soroban WASM
         run: |
           node scripts/check-contracts.mjs
-          stellar contract build --manifest-path contracts/Cargo.toml -- --locked
+          stellar contract build --manifest-path contracts/Cargo.toml
           ls -lh contracts/target/wasm32v1-none/release/*.wasm
           sha256sum contracts/target/wasm32v1-none/release/*.wasm > contracts/target/wasm32v1-none/release/SHA256SUMS.txt
           cat contracts/target/wasm32v1-none/release/SHA256SUMS.txt
