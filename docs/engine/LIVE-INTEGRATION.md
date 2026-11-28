@@ -1,8 +1,9 @@
 # Live Execution & Full-Stack Integration Guide (Phases E8–E15)
 
-## 1. Branch Ancestry Verification
+## 1. Branch Ancestry & Verified E9 Baseline
 
-`feat/engine-live-integration` is created from `origin/main` (`91d8bf1`, which includes PR #2 merge `aaec4d9` / `3af5c58`) and merges `fc6e831` (`feat(engine): support free-tier AI providers with bounded inference budgets`) non-destructively so all engine, API, CLI, and free-tier AI updates are preserved.
+- `origin/main` is at `daa94ef` (PR #3 merged `feat/engine-live-integration`). `feat/engine-live-integration` continues cleanly from `daa94ef` + `9720ee8` (`loadServerDotEnv`).
+- **Verified E9 Genuine Inference Smoke Test:** Groq `openai/gpt-oss-120b` passed (`808ms`, `1` request, `395` tokens, `0` fallbacks, `severity: high`, `category: validation`, `requiresReproduction: true`).
 
 ## 2. Configure Free-Tier AI Credentials (Phase E9 — Groq Primary)
 

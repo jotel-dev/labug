@@ -247,6 +247,12 @@ test('Fastify API enforces auth, idempotency, cursor polling, fix preconditions,
   // Cursor polling returns contiguous events and detects out-of-range cursor
   const page1 = await client1.getEvents(created1.id, 0);
   assert.ok(page1.items.length >= 4);
+  assert.ok(
+    page1.items.some(
+      (e) =>
+        e.type === 'log' && e.data.message.includes('Timing: exploration='),
+    ),
+  );
   assert.equal(page1.terminal, true);
   assert.equal(page1.nextAfter, page1.items.at(-1)?.sequence);
   const emptyPage = await client1.getEvents(created1.id, page1.nextAfter);
