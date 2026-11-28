@@ -1,7 +1,7 @@
 # Pinned Labug restricted execution runner image.
 # Runs untrusted repository builds, reproduction tests, sabotage checks, bisect and fuzzing
 # as an unprivileged non-root user with no network and read-only root filesystem.
-FROM node:24.15.0-bookworm-slim@sha256:9f24a2f432b346f0e4f96d1b642362a2a8981f0a5c8f6e83558cf12961a96c0b
+FROM node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
 
 ENV NODE_ENV=production \
     PNPM_HOME=/opt/pnpm \
