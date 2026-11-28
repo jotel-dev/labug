@@ -66,3 +66,24 @@ test('preparing an authorized draft never contacts the target', async ({
   await expect(page.getByRole('status')).toContainText('No scan has started.');
   expect(external).toEqual([]);
 });
+
+test('the draft boundary rejects credential-bearing URLs without contacting them', async ({
+  page,
+}) => {
+  const external: string[] = [];
+  page.on('request', (request) => {
+    if (!request.url().startsWith('http://127.0.0.1:3000/'))
+      external.push(request.url());
+  });
+  await page.goto('http://127.0.0.1:3000/scans/new');
+  await page
+    .getByLabel('Target URL', { exact: true })
+    .fill('https://fixture-user:fixture-only@example.com/');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Review local draft' }).click();
+  await expect(page.locator('#target-error')).toContainText(
+    'without credentials',
+  );
+  await expect(page.getByRole('status')).toHaveCount(0);
+  expect(external).toEqual([]);
+});
