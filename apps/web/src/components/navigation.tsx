@@ -8,6 +8,7 @@ import { sourceHref, type SourceMode } from '@/lib/product-services';
 import { Button } from '@/components/ui/button';
 const links = [
   { href: '/dashboard', label: 'Workspace' },
+  { href: '/verify', label: 'Verify evidence' },
   { href: '/foundation', label: 'Design system' },
 ];
 export function Navigation({ source = 'api' }: { source?: SourceMode }) {

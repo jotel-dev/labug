@@ -87,7 +87,9 @@ export class FixtureApi implements LabugApiClient {
     bugId: string,
     complete = false,
   ) {
-    const now = new Date().toISOString();
+    const now = complete
+      ? fixtures.proof.manifest.createdAt
+      : new Date().toISOString();
     const bundle = ProofBundleSchema.parse(structuredClone(fixtures.proof));
     const manifest = bundle.manifest;
     manifest.scanId = id;

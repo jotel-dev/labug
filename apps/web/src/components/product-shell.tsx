@@ -1,5 +1,11 @@
 import Link from 'next/link';
-import { ArrowUpRight, LayoutDashboard, Plus, Terminal } from 'lucide-react';
+import {
+  ArrowUpRight,
+  FileCheck2,
+  LayoutDashboard,
+  Plus,
+  Terminal,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
 import { FixtureNotice } from '@/components/product-ui';
@@ -33,6 +39,13 @@ export function ProductShell({
             >
               <Plus className="size-4" aria-hidden="true" />
               New scan
+            </Link>
+            <Link
+              className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-accent"
+              href={sourceHref('/verify', source)}
+            >
+              <FileCheck2 className="size-4" aria-hidden="true" />
+              Verify evidence
             </Link>
             <a
               className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent"

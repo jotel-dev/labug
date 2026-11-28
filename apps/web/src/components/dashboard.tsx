@@ -29,7 +29,24 @@ export function Dashboard({ source }: { source: SourceMode }) {
         connectionError = errorMessage(error);
       }
     }
-    return { jobs, connectionError };
+    const evidence = await Promise.all(
+      jobs.map(async (job) => {
+        try {
+          const bugs = await services.api.getBugs(job.id);
+          for (const bug of bugs.items) {
+            const id = await services.proofForBug(bug.id);
+            if (id) {
+              const bundle = await services.api.getProof(id);
+              return { scanId: job.id, id, kind: bundle.receipt.kind };
+            }
+          }
+        } catch {
+          /* Missing linkage stays unknown; no fixture fallback. */
+        }
+        return null;
+      }),
+    );
+    return { jobs, connectionError, evidence };
   }, [services, source]);
   const { result, retry } = useResource(`dashboard:${source}`, load);
   const jobs = result.state === 'ready' ? result.value.jobs : [];
@@ -157,6 +174,7 @@ export function Dashboard({ source }: { source: SourceMode }) {
                     <th>Status</th>
                     <th>Findings</th>
                     <th>Phase</th>
+                    <th>Evidence</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -191,6 +209,32 @@ export function Dashboard({ source }: { source: SourceMode }) {
                         <p className="mt-2 font-mono text-[11px] text-muted-foreground">
                           {new Date(job.createdAt).toISOString().slice(0, 10)}
                         </p>
+                      </td>
+                      <td>
+                        {(() => {
+                          const evidence = result.value.evidence.find(
+                            (item) => item?.scanId === job.id,
+                          );
+                          return evidence ? (
+                            <Link
+                              className="inline-flex min-h-11 items-center whitespace-nowrap text-xs text-primary underline underline-offset-4"
+                              href={sourceHref(
+                                `/proofs/${evidence.id}`,
+                                source,
+                              )}
+                            >
+                              {evidence.kind === 'simulated'
+                                ? 'Fixture package'
+                                : evidence.kind === 'stellar-testnet'
+                                  ? 'Testnet receipt'
+                                  : 'Unregistered package'}
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              Not linked
+                            </span>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}

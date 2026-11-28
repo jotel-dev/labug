@@ -71,7 +71,7 @@ export function httpApiClient(fetcher: typeof fetch = fetch): LabugApiClient {
     } catch {
       throw new ProductError(
         'COMPONENT_UNAVAILABLE',
-        'The engine API is not connected at this origin. No scan has started.',
+        'The Labug API is not connected at this origin.',
       );
     }
     const health = degradedHealth ? HealthResponseSchema.safeParse(data) : null;

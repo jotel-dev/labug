@@ -17,6 +17,7 @@ export default defineConfig({
     'brand.spec.ts',
     'product.spec.ts',
     'review.spec.ts',
+    'verification.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,

@@ -99,7 +99,10 @@ export function ScanSummary({
               Refresh activity
             </Button>
             {source === 'fixture' && (
-              <Button disabled={advancing} onClick={() => void advance()}>
+              <Button
+                disabled={advancing || snapshot.terminal}
+                onClick={() => void advance()}
+              >
                 {advancing ? 'Advancing…' : 'Advance simulated step'}
                 <ArrowRight aria-hidden="true" />
               </Button>
@@ -299,6 +302,12 @@ export function ScanSummary({
           {proof?.type === 'proof.ready' && (
             <section className="border-t pt-5">
               <h2 className="text-sm font-semibold">Available evidence hash</h2>
+              <Link
+                className="mt-3 inline-flex min-h-11 items-center text-xs text-primary underline underline-offset-4"
+                href={sourceHref(`/proofs/${proof.data.proofId}`, source)}
+              >
+                Inspect evidence package
+              </Link>
               <p className="mt-3 break-all font-mono text-[11px] leading-6">
                 {proof.data.proofId}
               </p>

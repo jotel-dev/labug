@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Status } from '@/components/status';
 import { CopyButton } from '@/components/copy-button';
 import { ArtifactPanel } from '@/components/artifact-panel';
+import { SabotageTimeline } from '@/components/sabotage-timeline';
 import { Notice, PageHeading, Severity } from '@/components/product-ui';
 import { useProduct } from '@/components/product-context';
 import { useResource } from '@/components/use-resource';
@@ -281,6 +282,12 @@ export function BugDetails({
               </p>
             )}
           </section>
+          <SabotageTimeline
+            manifest={manifest ?? null}
+            reproduction={bug.status === 'confirmed' ? bug.reproduction : null}
+            services={services}
+            simulated={simulated}
+          />
           <section>
             <h2 className="mb-4 text-sm font-semibold">Bisect and fuzz</h2>
             <div className="grid gap-6 border-y py-5 sm:grid-cols-2">
@@ -433,6 +440,12 @@ export function BugDetails({
             {bundle && (
               <div id="evidence">
                 <dt>Evidence hash</dt>
+                <Link
+                  className="inline-flex min-h-11 items-center text-xs text-primary underline underline-offset-4"
+                  href={sourceHref(`/proofs/${bundle.receipt.proofId}`, source)}
+                >
+                  Inspect evidence package
+                </Link>
                 <dd className="font-mono text-xs">
                   {bundle.receipt.proofId}
                   <CopyButton
