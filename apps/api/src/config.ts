@@ -12,6 +12,7 @@ export const ApiConfigSchema = z.strictObject({
   databasePath: z.string().min(1).max(512),
   corsOrigins: z.array(OriginSchema).max(32),
   authTokens: z.record(z.string().min(16), IdentifierSchema),
+  sessionSecret: z.string().min(16).nullable(),
   engine: EngineConfigSchema,
 });
 
@@ -34,12 +35,19 @@ export function loadApiConfig(
     authTokens = z.record(z.string().min(16), IdentifierSchema).parse(parsed);
   }
 
+  const rawSessionSecret = env['LABUG_SESSION_SECRET']?.trim() ?? '';
+  const sessionSecret =
+    rawSessionSecret.length >= 16 && !rawSessionSecret.startsWith('<')
+      ? rawSessionSecret
+      : null;
+
   return ApiConfigSchema.parse({
     host: env['LABUG_API_HOST'] ?? '127.0.0.1',
     port: Number.parseInt(env['LABUG_API_PORT'] ?? '3002', 10),
     databasePath: env['LABUG_DATABASE_PATH'] ?? ':memory:',
     corsOrigins: rawCors,
     authTokens,
+    sessionSecret,
     engine,
   });
 }
