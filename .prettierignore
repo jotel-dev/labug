@@ -13,3 +13,4 @@ test-results/
 tests/fixtures/evidence/*.canonical.json
 packages/shared/fixtures/**/*.canonical.json
 packages/shared/fixtures/**/*.sha256
+packages/shared/fixtures/artifacts/

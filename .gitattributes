@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.pdf binary
+*.canonical.json -text
+packages/shared/fixtures/artifacts/* -text
