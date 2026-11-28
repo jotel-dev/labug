@@ -32,8 +32,17 @@ jobs:
       - name: Activate pinned Rust toolchain when a contract exists
         if: hashFiles('contracts/Cargo.toml') != ''
         run: rustc --version
+      - name: Install pinned Stellar CLI when a contract exists
+        if: hashFiles('contracts/Cargo.toml') != ''
+        run: cargo install --locked stellar-cli --version 30.0.1
       - name: Install pinned browser when browser tests exist
         if: hashFiles('tests/browser/playwright.config.ts') != ''
         run: pnpm --dir tests/browser exec playwright install --with-deps chromium
       - name: Check formatting, lint, types, builds, tests and contracts
         run: pnpm check
+      - name: Upload verified Soroban WASM
+        if: success() && hashFiles('contracts/Cargo.toml') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607f0f5 # v4.6.2
+        with:
+          name: labug-registry-wasm
+          path: contracts/target/wasm32v1-none/release/labug_registry.wasm
