@@ -85,7 +85,7 @@ export default async function Home({
               For authorized web applications, starting with Stellar apps.
               Soroban registry deployed on Stellar Testnet:{' '}
               <a
-                className="font-mono text-primary underline-offset-4 hover:underline"
+                className="break-all font-mono text-primary underline-offset-4 hover:underline"
                 href="https://lab.stellar.org/r/testnet/contract/CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ"
                 target="_blank"
                 rel="noreferrer"
