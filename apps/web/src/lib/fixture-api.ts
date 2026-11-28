@@ -353,7 +353,10 @@ export class FixtureApi implements LabugApiClient {
       return structuredClone(previous.job);
     }
     if (record.fix && record.fix.status !== 'completed')
-      return structuredClone(record.fix);
+      throw new ProductError(
+        'STATE_CONFLICT',
+        'An isolated fix is already active for this scan.',
+      );
     record.fix = FixJobSchema.parse({
       schemaVersion: SCHEMA_VERSION,
       id: `fix_${id}_${record.events.length}`,

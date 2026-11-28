@@ -16,6 +16,7 @@ export default defineConfig({
     'safety.spec.ts',
     'brand.spec.ts',
     'product.spec.ts',
+    'review.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
