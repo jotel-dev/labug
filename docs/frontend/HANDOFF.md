@@ -1,5 +1,7 @@
 # Verified F1 handoff
 
+Historical F1 record. For current workspace startup and integration boundaries, read [frontend development](README.md). F2 preserves every commit and the immutable reproduction source documented below; standalone installation commands describe the original historical checkouts.
+
 Date: 2026-11-28, Africa/Lagos. Owner: Member 1, frontend and product lead. Branch: `feat/frontend`.
 
 ## Delivered
@@ -40,7 +42,7 @@ No reproduction assertion was weakened after the verified baseline, skipped or m
 
 ## Startup and safe target
 
-Use Node `24.15.0`, pnpm `12.16.1` and the exact committed app/test lockfiles. Follow [the setup commands](README.md#local-setup-while-root-bootstrap-is-pending).
+Use Node `24.15.0` and pnpm `12.16.1`. Historical F1 checkouts use their committed app/test lockfiles. The reconciled checkout uses the single root lockfile and [current setup commands](README.md#root-workspace-setup).
 
 Web: `http://127.0.0.1:3000`. Authorized demo origin for Member 3: exactly `http://127.0.0.1:3001`. Development and production commands bind to 127.0.0.1. Do not publish the target or expose a tunnel. Approve this precise local exception in the engine; it must not authorize other internal addresses, origins or redirected destinations.
 
