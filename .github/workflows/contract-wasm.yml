@@ -1,0 +1,52 @@
+name: Soroban Contract WASM Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - contracts/**
+      - rust-toolchain.toml
+      - .github/workflows/contract-wasm.yml
+  push:
+    paths:
+      - contracts/**
+      - rust-toolchain.toml
+      - .github/workflows/contract-wasm.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-wasm:
+    name: Build & Verify Soroban WASM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository without persisted credentials
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Verify pinned Rust toolchain
+        run: rustc --version && cargo --version
+
+      - name: Format, clippy, test, and build Soroban WASM
+        run: |
+          node scripts/check-contracts.mjs
+          ls -lh contracts/target/wasm32v1-none/release/*.wasm
+          sha256sum contracts/target/wasm32v1-none/release/*.wasm > contracts/target/wasm32v1-none/release/SHA256SUMS.txt
+          cat contracts/target/wasm32v1-none/release/SHA256SUMS.txt
+
+      - name: Upload verified Soroban WASM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: labug-registry-wasm-${{ github.run_id }}
+          path: |
+            contracts/target/wasm32v1-none/release/*.wasm
+            contracts/target/wasm32v1-none/release/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
