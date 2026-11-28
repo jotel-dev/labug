@@ -1,0 +1,58 @@
+{
+  "profile": "labug-jcs-i53-v1",
+  "vectors": [
+    {
+      "name": "null",
+      "input": null,
+      "canonical": "null",
+      "utf8Hex": "6e756c6c",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "sorted-object",
+      "input": {
+        "b": 2,
+        "a": 1
+      },
+      "canonical": "{\"a\":1,\"b\":2}",
+      "utf8Hex": "7b2261223a312c2262223a327d",
+      "sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    },
+    {
+      "name": "numeric-property-order",
+      "input": {
+        "2": "two",
+        "10": "ten"
+      },
+      "canonical": "{\"10\":\"ten\",\"2\":\"two\"}",
+      "utf8Hex": "7b223130223a2274656e222c2232223a2274776f227d",
+      "sha256": "b71e124675fc80e7314688bffdb68e83515851fb51474125db9a0c4c8aca3808"
+    },
+    {
+      "name": "utf16-property-order",
+      "input": {
+        "": "bmp",
+        "𐀀": "astral"
+      },
+      "canonical": "{\"𐀀\":\"astral\",\"\":\"bmp\"}",
+      "utf8Hex": "7b22f0908080223a2261737472616c222c22ee8080223a22626d70227d",
+      "sha256": "5e72745dd500f8b8d997ef851679707b89099da29d2aca4b93dfd85810ebaa20"
+    },
+    {
+      "name": "nested-and-escaping",
+      "input": {
+        "z": [
+          {
+            "b": false,
+            "a": null
+          },
+          3
+        ],
+        "a": "line\nbreak"
+      },
+      "canonical": "{\"a\":\"line\\nbreak\",\"z\":[{\"a\":null,\"b\":false},3]}",
+      "utf8Hex": "7b2261223a226c696e655c6e627265616b222c227a223a5b7b2261223a6e756c6c2c2262223a66616c73657d2c335d7d",
+      "sha256": "80d1dfbdb1164e8899b122eeb739e0001eb521f60d129153ced5a86945e5e0ef"
+    }
+  ]
+}

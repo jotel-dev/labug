@@ -1,0 +1,16 @@
+node_modules/
+frontend/
+.worktrees/
+.pnpm-store/
+pnpm-lock.yaml
+dist/
+.next/
+coverage/
+target/
+playwright-report/
+test-results/
+# Canonical evidence is a byte-level fixture, never a formatting target.
+tests/fixtures/evidence/*.canonical.json
+packages/shared/fixtures/**/*.canonical.json
+packages/shared/fixtures/**/*.sha256
+packages/shared/fixtures/artifacts/
