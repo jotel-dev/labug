@@ -1,5 +1,15 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
+
+/** @param {string} phase @returns {import('next').NextConfig} */
+const nextConfig = (phase) => ({
+  typescript: {
+    tsconfigPath:
+      phase === PHASE_DEVELOPMENT_SERVER
+        ? 'tsconfig.json'
+        : 'tsconfig.check.json',
+  },
+  // Keep the reviewed repository engineering rules authoritative.
+  agentRules: false,
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1'],
@@ -19,5 +29,5 @@ const nextConfig = {
       },
     ];
   },
-};
+});
 export default nextConfig;

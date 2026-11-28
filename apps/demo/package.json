@@ -7,7 +7,7 @@
     "dev": "next dev --hostname 127.0.0.1 --port 3001",
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1 --port 3001",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit -p tsconfig.check.json",
     "lint": "eslint . --max-warnings 0",
     "format:check": "prettier . --check",
     "format": "prettier . --write",
