@@ -247,6 +247,35 @@ test('invalid, oversized and credential-bearing upstream responses never become 
   }
 });
 
+test('JSON escaping cannot leak a configured credential through a valid backend error', async () => {
+  const escaped = { ...config, token: 'controlled-"quoted\\token-1234' };
+  const result = await backendBridge(
+    request('/api/scans/scan_fixture_v1'),
+    () => escaped,
+    async () =>
+      json(
+        {
+          schemaVersion: SCHEMA_VERSION,
+          requestId: 'controlled-error',
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: `Rejected token: ${escaped.token}`,
+            retryable: false,
+            details: [],
+          },
+        },
+        500,
+      ),
+  );
+  assert.equal(result.status, 502);
+  const output = await result.text();
+  assert.ok(!output.includes('quoted'));
+  assert.equal(
+    ApiErrorSchema.parse(JSON.parse(output)).error.code,
+    'UPSTREAM_FAILED',
+  );
+});
+
 test('connect challenges the local owner, then redirects only to the API dashboard', async () => {
   const result = await backendBridge(
     request('/connect'),

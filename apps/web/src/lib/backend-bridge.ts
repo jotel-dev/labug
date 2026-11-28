@@ -211,6 +211,22 @@ async function boundedJson(response: Response, signal: AbortSignal) {
   }
 }
 
+function containsCredential(
+  value: unknown,
+  secrets: readonly string[],
+): boolean {
+  if (typeof value === 'string')
+    return secrets.some((secret) => value.includes(secret));
+  if (Array.isArray(value))
+    return value.some((item) => containsCredential(item, secrets));
+  if (value !== null && typeof value === 'object')
+    return Object.entries(value).some(
+      ([key, item]) =>
+        containsCredential(key, secrets) || containsCredential(item, secrets),
+    );
+  return false;
+}
+
 /** Local-only, authenticated read bridge. Mutations remain fail-closed until execution is verified. */
 export async function backendBridge(
   request: Request,
@@ -298,6 +314,9 @@ export async function backendBridge(
     if ([config.token, config.password].some((secret) => text.includes(secret)))
       throw new Error('Backend response contains a credential');
     const data: unknown = JSON.parse(text);
+    // Inspect decoded strings too: JSON escaping must not bypass the secret boundary.
+    if (containsCredential(data, [config.token, config.password]))
+      throw new Error('Backend JSON contains a credential');
     const degraded =
       route.path === '/health' &&
       response.status === 503 &&
