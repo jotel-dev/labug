@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, Bug, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Wordmark } from '@/components/brand';
 import { Button } from '@/components/ui/button';
 const links = [
   { href: '/', label: 'Workspace' },
@@ -19,10 +20,7 @@ export function Navigation() {
           aria-label="Labug home"
           className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-white">
-            <Bug size={20} aria-hidden="true" />
-          </span>
-          labug
+          <Wordmark />
           <span className="ml-2 rounded border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wide text-muted-foreground">
             TESTNET
           </span>
