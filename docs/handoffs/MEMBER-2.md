@@ -4,13 +4,13 @@ Status: proposed shared interface review required. No Member 2 implementation ha
 
 ## Starting point
 
-Starting branch: **`chore/bootstrap`**. Verified implementation anchor: **`998000654a5b02e87423f43d50a40400b2400a2a`**. The final B0 metadata update will freeze an anchor containing all shared documentation. Use the latest handoff from `origin/chore/bootstrap` before creating your working branch. Proposed assigned feature branch: `feat/stellar`; inspect an existing branch rather than replacing it.
+Starting branch: **`chore/bootstrap`**. Verified implementation anchor: **`40114750c7759c52e45145374e355dc56bef66d4`**. This snapshot contains the complete shared implementation, quality gates and foundational documentation. A later documentation-only commit pins these handoffs to that immutable snapshot. Use this latest handoff from `origin/chore/bootstrap` before creating your working branch. Proposed assigned feature branch: `feat/stellar`; inspect an existing branch rather than replacing it.
 
 ```sh
 git clone --branch chore/bootstrap https://github.com/jotel-dev/labug.git
 cd labug
 git fetch origin
-git switch -c feat/stellar 998000654a5b02e87423f43d50a40400b2400a2a
+git switch -c feat/stellar 40114750c7759c52e45145374e355dc56bef66d4
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm check
 ```

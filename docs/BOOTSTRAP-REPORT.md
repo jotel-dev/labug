@@ -1,5 +1,7 @@
 # B0 repository inventory and verification
 
+Verified implementation/documentation anchor for both teammates: `40114750c7759c52e45145374e355dc56bef66d4` on `chore/bootstrap`. The final metadata-only commit changes handoff pins and this report, not runtime code or schemas. Read the latest handoff before creating a feature branch from the anchor.
+
 This report describes the completed shared foundation on chore/bootstrap. The final HEAD and complete commit list are reported after push; handoffs pin a verified implementation anchor. All listed paths are additions relative to the empty-tree initialization commit 2fdc3bd3c8e553a3256ddab7b3886d7da9dfa9c1. No F1 implementation file was modified or merged.
 
 ## Final tracked structure
