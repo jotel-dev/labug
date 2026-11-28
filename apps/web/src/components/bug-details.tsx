@@ -234,7 +234,12 @@ export function BugDetails({
             </h2>
             {manifest?.validation.status !== undefined &&
             manifest.validation.status !== 'not-run' ? (
-              <div className="overflow-x-auto rounded-md border">
+              <div
+                className="overflow-x-auto rounded-md border"
+                role="region"
+                aria-label="Scrollable regression results"
+                tabIndex={0}
+              >
                 <table className="data-table">
                   <caption className="sr-only">
                     Supplied {simulated ? 'simulated ' : ''}validation results

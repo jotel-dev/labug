@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BugReport, ScanEvent, ScanJob } from '@labug/shared/v1';
 import type { ProductServices, SourceMode } from '@/lib/product-services';
 import { appendEvents } from '@/lib/event-view';
+import { ProductError } from '@/lib/product-api';
 type Snapshot = {
   job: ScanJob;
   bugs: BugReport[];
@@ -49,7 +50,8 @@ export function useScanFeed(
           error: null,
         });
         if (Date.now() - started > 600_000 && !page.terminal)
-          throw new Error(
+          throw new ProductError(
+            'TIMEOUT',
             'Polling window ended. Reconnect to continue reading stored events.',
           );
         if (page.items.length === 200) timer = setTimeout(() => void poll(), 0);

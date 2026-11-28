@@ -115,7 +115,7 @@ export function ScanSummary({
         <span className="text-sm text-muted-foreground">
           Current phase: {job.phase}
         </span>
-        <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+        <span className="ml-auto break-all font-mono text-[10px] text-muted-foreground">
           {scanId}
         </span>
       </div>

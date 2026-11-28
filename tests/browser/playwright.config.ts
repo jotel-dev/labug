@@ -18,12 +18,14 @@ export default defineConfig({
     'product.spec.ts',
     'review.spec.ts',
     'verification.spec.ts',
+    'experience.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
   retries: 0,
   timeout: 20_000,
-  globalTimeout: 180_000,
+  // Eight viewport journeys plus mobile/desktop captures use one serial browser.
+  globalTimeout: 420_000,
   expect: { timeout: 5_000 },
   reporter: 'list',
   use: {

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
@@ -13,14 +13,23 @@ const links = [
 ];
 export function Navigation({ source = 'api' }: { source?: SourceMode }) {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   return (
-    <header className="border-b bg-white">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-8 px-6 lg:px-10">
+    <header
+      className="border-b bg-white"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          setOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+    >
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-8 lg:px-10">
         <Link
           href="/"
           aria-label="Labug home"
-          className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
+          className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-tight"
         >
           <Wordmark />
           <span className="ml-2 rounded border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wide text-muted-foreground">
@@ -29,18 +38,18 @@ export function Navigation({ source = 'api' }: { source?: SourceMode }) {
         </Link>
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-8 text-sm md:flex"
+          className="hidden items-center gap-4 text-sm md:flex lg:gap-8"
         >
           {links.map((link) => (
             <Link
               key={link.href}
               href={sourceHref(link.href, source)}
               aria-current={pathname === link.href ? 'page' : undefined}
-              className={
+              className={`inline-flex min-h-11 items-center ${
                 pathname === link.href
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
-              }
+              }`}
             >
               {link.label}
             </Link>
@@ -50,12 +59,13 @@ export function Navigation({ source = 'api' }: { source?: SourceMode }) {
           href="http://127.0.0.1:3001"
           target="_blank"
           rel="noreferrer"
-          className="ml-auto hidden items-center gap-1 text-sm text-muted-foreground hover:text-primary md:flex"
+          className="ml-auto hidden min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary lg:flex"
         >
           Open payment lab
           <ArrowUpRight size={15} aria-hidden="true" />
         </a>
         <Button
+          ref={menuButton}
           variant="ghost"
           size="icon"
           className="md:hidden"

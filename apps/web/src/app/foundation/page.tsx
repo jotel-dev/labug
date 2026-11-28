@@ -1,6 +1,8 @@
 import { Navigation } from '@/components/navigation';
 import { Button } from '@/components/ui/button';
 import { Status } from '@/components/status';
+import { CodeView } from '@/components/code-view';
+import { Notice } from '@/components/product-ui';
 export default function Foundation() {
   return (
     <>
@@ -51,13 +53,19 @@ export default function Foundation() {
         </section>
         <section className="border-t pt-7">
           <h2 className="mb-4 text-lg font-medium">Evidence typography</h2>
-          <p className="font-mono text-sm">
-            SHA-256 · full values will be copyable.
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            No fabricated scans, proof hashes, contract IDs or receipts are
-            displayed.
-          </p>
+          <CodeView
+            title="Review policy example"
+            text={
+              '// Interface example; no command is executed.\nconst humanReviewRequired = true;'
+            }
+          />
+          <div className="mt-5">
+            <Notice>
+              Inspect and copy supplied evidence. Unavailable executions and
+              receipts stay unavailable; a registered digest does not prove
+              software correctness.
+            </Notice>
+          </div>
         </section>
       </main>
     </>

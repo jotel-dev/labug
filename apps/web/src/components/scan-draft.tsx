@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,10 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const issueSummary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (issues.length) issueSummary.current?.focus();
+  }, [issues]);
   const prepared = useRef<{ request: ScanRequest; key: string } | null>(null);
   const loadHealth = useCallback(() => services.api.health(), [services]);
   const { result: health, retry } = useResource(
@@ -41,7 +45,7 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
       setIssues(
         parsed.error.issues.map(
           (issue) =>
-            `${issue.path.join('.') || 'Authorization'}: ${issue.message}`,
+            `${issue.path.join('.') || 'Authorization'}: ${issue.path.includes('baseCommit') ? 'Enter the full 40-character lowercase commit hash. Branch names are not supported.' : issue.message}`,
         ),
       );
       return;
@@ -272,22 +276,25 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
         I own this application or have explicit permission to test it within an
         agreed scope.
       </label>
-      <Button type="submit" disabled={!authorized}>
-        Review local draft
-      </Button>
-      <Button
-        type="button"
-        className="ml-2"
-        variant="outline"
-        onClick={() => void start()}
-        disabled={!authorized || submitting || (source === 'api' && !apiReady)}
-      >
-        {submitting
-          ? 'Submitting…'
-          : source === 'fixture'
-            ? 'Start simulated scan'
-            : 'Submit authorized scan'}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={!authorized}>
+          Review local draft
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void start()}
+          disabled={
+            !authorized || submitting || (source === 'api' && !apiReady)
+          }
+        >
+          {submitting
+            ? 'Submitting…'
+            : source === 'fixture'
+              ? 'Start simulated scan'
+              : 'Submit authorized scan'}
+        </Button>
+      </div>
       {source === 'api' && (
         <div className="text-xs leading-6 text-muted-foreground">
           {health.state === 'loading'
@@ -305,6 +312,8 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
       {issues.length > 0 && (
         <div
           id="scan-errors"
+          ref={issueSummary}
+          tabIndex={-1}
           role="alert"
           className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900"
         >
@@ -323,7 +332,7 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
         >
           <strong>Local draft ready.</strong>
           <p className="break-all font-mono text-xs">{fields.target}</p>
-          <p>No scan has started. The engine API is not connected.</p>
+          <p>No scan has started. This draft sends no API request.</p>
         </div>
       )}
       <p className="flex items-center gap-2 text-xs text-muted-foreground">

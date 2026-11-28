@@ -18,6 +18,9 @@ Fixture manifests stay `simulated`, signatures stay null and receipts stay fixtu
 - Artifact reads are a separate frontend integration capability. Fixed public synthetic files are supplied by the server layout; the browser rechecks artifact byte length/hash before display. API artifact delivery remains unavailable rather than guessing a URL.
 - Labels, text rendering and syntax coloring never execute supplied source. The split view shows only supplied diff hunks, not reconstructed full source files.
 - Human review acknowledgement is local UI state only. Requesting an isolated fix uses the existing API with the immutable reproduction digest/base commit. No review, merge or deployment operation is invented.
+- `/proofs/[proofId]` recomputes SHA-256 from shared canonical manifest bytes and downloads those exact bytes. This is a manifest download, not an assembled replay archive; referenced artifacts still require authorized delivery.
+- Browser Ed25519 checks verify the shared domain-separated evidence message using the supplied raw public key. They neither sign nor establish that a key belongs to a registered Stellar account. Unsupported browser crypto is shown as unavailable, not passed.
+- `/verify/[txHash]` keeps the shared verifier's result separate from an independent package check. If a public summary is available but its private package is not, the page says the verifier reports a match rather than claiming an independent match. A supplied package hash/signature failure overrides a successful API claim. Genuine-result presentation is covered by explicitly synthetic API fixtures, not live ledger evidence.
 
 ## Unresolved shared dependencies
 

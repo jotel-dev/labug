@@ -161,9 +161,20 @@ export function Dashboard({ source }: { source: SourceMode }) {
               </select>
             </div>
           </div>
+          {visible.length > 0 && (
+            <p className="mb-3 text-xs text-muted-foreground lg:hidden">
+              Scroll the table to inspect every column. Keyboard users can focus
+              the table region.
+            </p>
+          )}
           {visible.length ? (
-            <div className="overflow-x-auto rounded-md border">
-              <table className="data-table">
+            <div
+              className="overflow-x-auto rounded-md border"
+              role="region"
+              aria-label="Scrollable scan history"
+              tabIndex={0}
+            >
+              <table className="data-table min-w-[46rem]">
                 <caption className="sr-only">
                   Scans known to the current{' '}
                   {source === 'fixture' ? 'simulated' : 'browser'} session
@@ -180,7 +191,7 @@ export function Dashboard({ source }: { source: SourceMode }) {
                 <tbody>
                   {visible.map((job) => (
                     <tr key={job.id}>
-                      <td className="max-w-[22rem]">
+                      <td className="min-w-[12rem] max-w-[22rem]">
                         <Link
                           className="break-all font-medium hover:text-primary hover:underline"
                           href={sourceHref(`/scans/${job.id}`, source)}

@@ -144,6 +144,7 @@ test('missing verification records and unavailable networks remain errors (synth
 test('genuine-result presentation verifies supplied bytes and signature (synthetic API fixture; no ledger operation)', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   // All ledger/account/contract fields below are synthetic presentation data. Private test keys never leave this process.
   const keys = generateKeyPairSync('ed25519');
   const publicKeyHex = keys.publicKey
@@ -225,4 +226,32 @@ test('genuine-result presentation verifies supplied bytes and signature (synthet
   await expect(
     page.getByText('Software correctness: not established', { exact: true }),
   ).toBeVisible();
+  // Screenshot label is test-only DOM, keeping synthetic ledger sentinels explicit in the exported images.
+  await page.evaluate(() => {
+    const label = document.createElement('aside');
+    label.textContent =
+      'SYNTHETIC API PRESENTATION TEST — No ledger contacted. All transaction, account and contract identifiers below are test sentinels.';
+    label.style.cssText =
+      'padding:16px;background:#fffbeb;color:#78350f;border-bottom:2px solid #f59e0b;font:600 14px/1.6 sans-serif;';
+    document.body.prepend(label);
+  });
+  for (const width of [320, 375, 390, 428, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      `public verification at ${width}px`,
+    ).toBe(true);
+    if (width === 390 || width === 1440) {
+      const path = test
+        .info()
+        .outputPath(`verify-synthetic-result-${width}.png`);
+      await page.screenshot({ path, fullPage: true, animations: 'disabled' });
+      await test.info().attach(`verify-synthetic-result-${width}`, {
+        path,
+        contentType: 'image/png',
+      });
+    }
+  }
 });

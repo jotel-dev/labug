@@ -16,12 +16,12 @@ export function PageHeading({
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
       <div className="min-w-0">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-[2rem]">
+        <p className="eyebrow break-words">{eyebrow}</p>
+        <h1 className="mt-2 break-words text-3xl font-semibold tracking-[-0.04em] sm:text-[2rem]">
           {title}
         </h1>
         {description && (
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          <p className="mt-3 max-w-2xl break-words text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
             {description}
           </p>
         )}

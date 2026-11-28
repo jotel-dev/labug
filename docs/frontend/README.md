@@ -1,22 +1,12 @@
 # Member 1 — Frontend development
 
-Member 1 owns `apps/web`, `apps/demo`, `tests/browser` and `docs/frontend`. Work is on `feat/frontend`. Member 2 owns contracts and Stellar helpers; Member 3 owns the engine, API, CLI, infrastructure and integration tests. The team lead owns root configuration, CI and shared interfaces. F2 authorizes the root workspace integration; it does not authorize another member's feature implementation or a merge into main.
+Labug's F3 frontend runs on `feat/frontend`, building on the verified F2 history. Member 1 owns `apps/web`, `apps/demo`, `tests/browser` and `docs/frontend`. Member 2 owns Stellar/contract work; Member 3 owns the engine/API/CLI/sandbox. Root configuration and shared wire interfaces remain team-lead owned. F3 changes no teammate implementation, shared schema, dependency, demo source or immutable reproduction test.
 
-## Current boundaries
+Read root `AGENTS.md`, architecture, ownership, API, evidence, security and integration documents before implementation. Interfaces are still `1.0.0-proposed.1`, pending Members 2/3 acceptance.
 
-F2 merges shared main `8b17d01fca606a73660ab353ec224507f808886d` into the existing frontend history without rewriting it. Read root `AGENTS.md`, ownership, architecture, API, evidence, security and integration documentation before implementation. Proposed interfaces remain `1.0.0-proposed.1`, pending Members 2/3 review. Shared schemas are consumed, not independently amended.
+## Start locally
 
-Neither app implements scanning, patching, proof registration or blockchain verification. The web app is a usable product foundation with responsive navigation, a local authorization draft and a design-system reference. Drafts cause no outbound request and are not saved. The demo is an independent, visibly labelled, local payment simulation. Live payment work is blocked pending Member 2 helpers and verified disposable testnet accounts.
-
-## Exact dependencies
-
-Use root-pinned Node **24.15.0** and pnpm **12.16.1**. Frontend manifests now use the existing exact root catalog: Next **16.4.6**, React/React DOM **19.3.1**, TypeScript **6.0.3**, Tailwind/PostCSS integration **4.3.5**, PostCSS **8.5.34**, Geist **1.9.2**, Lucide **1.82.0**, ESLint **9.39.1**, eslint-config-next **16.4.6**, Prettier **3.7.4** and Playwright **1.65.1**. F2 adds only `workspace:*` links to `@labug/shared`; it introduces no third-party dependency or version upgrade. Further changes require lead coordination.
-
-The shadcn/ui Button is source-owned and adapted from the official new-york registry. `components.json` enables future shadcn/ui additions. Radix Slot, class-variance-authority, clsx and tailwind-merge are pinned in the web manifest. Geist Sans and Geist Mono are self-hosted through the Geist package; builds do not fetch Google Fonts.
-
-## Root workspace setup
-
-Run from the checkout root. On Windows with a blocked PowerShell shim, use `pnpm.cmd` in place of `pnpm`.
+Run from this checkout's root. On Windows, use `pnpm.cmd` if PowerShell blocks the `pnpm` shim. Use pinned Node **24.15.0** and pnpm **12.16.1**.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -24,60 +14,80 @@ pnpm --dir tests/browser exec playwright install chromium
 pnpm dev
 ```
 
-`pnpm dev` builds shared exports and starts both applications. Web: `http://127.0.0.1:3000`. Demo: `http://127.0.0.1:3001`. Both bind only to `127.0.0.1`; do not expose the demo through a public tunnel. Root `pnpm-workspace.yaml` and `pnpm-lock.yaml` are authoritative. The six redundant app/browser workspace and lockfiles have been removed.
+The root dev command builds shared exports and starts both applications on loopback:
 
-To start one application after setup:
+- Web: `http://127.0.0.1:3000`.
+- Explicit simulated walkthrough: `http://127.0.0.1:3000/dashboard?mode=fixture`.
+- Payment demonstration: `http://127.0.0.1:3001`.
+
+Do not expose the payment fixture through a public tunnel. No credentials are needed for the simulated walkthrough. It runs no target browser, model, shell, tests, wallet or blockchain operation. Its hashes are real digests of labelled synthetic manifest bytes, not genuine receipts.
+
+To run one app:
 
 ```sh
 pnpm --filter @labug/shared build
 pnpm --filter @labug/web dev
-# Or, in another terminal:
+# Separate terminal, when required:
 pnpm --filter @labug/demo dev
 ```
 
-## Verification
+Production preview after a successful build, with ports 3000/3001 free:
+
+```sh
+pnpm --filter @labug/web start
+# Separate terminal:
+pnpm --filter @labug/demo start
+```
+
+## Product routes
+
+| Route               | Purpose                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `/`                 | Landing page, interactive illustrative preview, workflow, trust limits, planned CLI.      |
+| `/dashboard`        | API connection and history known to the current browser session.                          |
+| `/scans/new`        | Full shared request configuration and explicit authorization.                             |
+| `/scans/[scanId]`   | Shared cursor-event timeline, findings and recorded scan phase/state.                     |
+| `/bugs/[bugId]`     | Reproduction, supplied patch/hunks, sabotage, regression/bisect/fuzz and human review.    |
+| `/proofs/[proofId]` | Canonical manifest download, browser hash/signature checks and supplied receipt metadata. |
+| `/verify`           | Public transaction-hash lookup; no wallet connection.                                     |
+| `/verify/[txHash]`  | Reported verification and independent checks of available manifest bytes.                 |
+| `/foundation`       | Source-owned design system reference.                                                     |
+
+Add `?mode=fixture` for an explicitly simulated data source. Mode persists through product links and never activates as an error fallback. API mode uses the documented same-origin `/api` routes. The API server and production routing are not implemented on this branch: absent services display unavailable states and disable real submission.
+
+The seeded fixture scan is `scan_fixture_v1`; its confirmed report is `bug_fixture_v1`, and its suspected report is `bug_fixture_v1_suspected`. Obtain its actual canonical proof ID from the dashboard's **Fixture package** link. New fixture scans start queued and advance only through **Advance simulated step**. Reloading resets session records and review acknowledgements. The seeded proof's digest remains stable.
+
+## Quality gates
 
 ```sh
 pnpm check
-# Focused commands after the shared build:
+# Focused commands:
 pnpm --filter @labug/web test
 pnpm --filter @labug/demo test
-# Production servers, no existing listeners on 3000/3001:
 pnpm build
 pnpm test:browser
-# Separate fixture evidence run: deliberately exits 1 on the planted target.
+# Independent planted-target evidence: deliberately exits 1 on the current demo.
 pnpm --dir tests/browser test:repro
 ```
 
-Root `pnpm check` runs formatting, lint, strict types, production builds, all registered unit tests and normal browser/safety tests. Browser tests start production servers and refuse existing listeners. Generated `next-env.d.ts` declarations are owned by Next.js, untracked and excluded from formatting/lint; typegen recreates them before checking consumers. Authored TypeScript and dependency declarations remain checked. Both Next configs disable generated app-level agent rules so the reviewed root `AGENTS.md` stays authoritative. Integration and Rust checks remain explicitly unavailable until their owners implement them.
+Stop dev/preview servers before browser gates: managed production servers refuse existing listeners. Root `pnpm check` runs formatting, lint, strict typechecking, production builds, unit tests and every available component test. Integration and Rust checks explicitly report unavailable until implemented; neither is counted as passed.
 
-Immutable reproduction tests assert correct payment behavior. They pass at the known-good baseline and intentionally fail after the corresponding defects. They remain a separate fixture-evidence command, without skips or expected-failure annotations. Their unchanged source digest and historical results belong in the private frontend handoffs, outside planner access.
+The main browser suite verifies product behavior, safety, all eight requested widths, keyboard interactions and labelled verification fixtures. Mobile/desktop full-page screenshots are generated under `tests/browser/test-results/`; generated outputs are ignored. A reviewed set of 24 public UI captures is included in the [F3 screenshot gallery](screenshots/README.md). All transaction/account/contract data in the genuine-result **presentation tests** are synthetic test sentinels. No ledger is contacted.
 
-## Design decisions
+Historical payment oracles stay separate from the passing product suite, with no skips, retries or expected-failure annotations. Preserve their source bytes and independently test the baseline and introducing commits. See the private [fixture inventory](fixture-inventory.md), [F1 handoff](HANDOFF.md) and [F2 handoff](F2-HANDOFF.md). **Never mount those files or the prewritten browser oracle into the runtime AI planner.**
 
-White primary background, neutral borders, Geist Sans for interface text and Geist Mono for identifiers; one blue action accent. Emerald, amber and red statuses always include a written label. Keyboard focus, skip links, semantic landmarks, responsive navigation and reduced-motion support are built in. No fixture defect is present in Labug's web app.
+## Design and integration
 
-## Integration handoff
+White canvas, restrained neutral borders, Geist Sans/Mono, one blue action accent, explicit severity/status text and original trace/bracket SVG branding. Fonts are self-hosted; builds do not fetch Google Fonts. Source-owned shadcn Button, Lucide icons, copy/code/diff/status/notice components, reduced-motion support, focus indicators and responsive navigation are reused throughout. [F3 design research](F3-DESIGN.md) records references and decisions.
 
-See [the private fixture inventory](fixture-inventory.md) for the known-good baseline and introducing commits. **Do not mount or supply that inventory or browser reproduction tests to the runtime AI planner.** Member 3's planner receives only the authorized running target and neutral user-facing instructions, never the planted bug list. Source access, when needed for fixing, should be limited to `apps/demo` and its own engine-generated immutable reproduction artifact; the prewritten regression oracle stays outside all planner inputs. The engine must enforce this boundary; this frontend phase does not claim to implement it.
+[F3 integration boundaries](F3-INTEGRATION.md) describe the injected shared client, HTTP transport, bounded cursor polling, artifact reader, canonical hashing and verification limits. The browser verifies detached signatures only; it holds no signing key. A trusted verifier must establish registered-account binding and ledger observations. A registered hash does not prove software correctness.
 
-The web's `src/lib/integration.ts` wraps an injected shared `LabugApiClient` with request/response validation. It implements no HTTP transport or backend. The draft is incomplete and never presented as a `ScanRequest`; no actor identity, repository commit, permission grant or limits are fabricated. The demo's `src/lib/evidence.ts` maps fixture results to shared `StellarTransactionEvidence` with `kind: simulated`. It rejects testnet-shaped results rather than guessing chain provenance.
+The proposed API has no history-list, artifact-fetch, cancellation, merge or deployment endpoint. The frontend does not invent them. Private artifact delivery, authoritative actor/authentication, server authorization/SSRF/sandbox enforcement, proof associations, live testnet wallets and registry outcomes remain integration prerequisites. The demo's existing typed payment adapter remains simulated until Member 2 supplies verified helpers and a gated trusted signer.
 
-Member 2 should implement or coordinate the local `PaymentAdapter` using verified testnet helpers. Its UI request/result/account shapes are deliberately local view models, not a second shared wire contract. A UI payment result lacks ledger, balances and captured Horizon artifacts, so it cannot manufacture a genuine shared testnet observation. Return public account data only; keep keys outside the browser/model. Live use requires verified network/accounts, bounded amount/recipient authorization and a reviewed gated backend. Current fixture outcomes have no transaction hash.
+## Workspace and versions
 
-## Official references
+The root catalog and lockfile are authoritative. F3 adds no dependency. Current pins include Next **16.4.6**, React/React DOM **19.3.1**, TypeScript **6.0.3**, Tailwind **4.3.5**, Geist **1.9.2**, Lucide **1.82.0**, Playwright **1.65.1**, ESLint **9.39.1** and Prettier **3.7.4**. `components.json` supports reviewed future shadcn additions; coordinate dependency changes with the lead.
 
-- [Next.js App Router](https://nextjs.org/docs/app/getting-started)
-- [shadcn/ui Radix Button](https://ui.shadcn.com/docs/components/radix/button)
-- [shadcn/ui source registry](https://ui.shadcn.com/r/styles/new-york/button.json)
-- [Playwright managed web servers](https://playwright.dev/docs/test-webserver)
-- [pnpm workspace settings](https://pnpm.io/settings)
-- [Next.js TypeScript configuration](https://nextjs.org/docs/app/api-reference/config/typescript)
+Generated `next-env.d.ts` stays ignored and Next-owned. App `tsconfig.json` serves editors/dev; `tsconfig.check.json` checks active production route validators and excludes stale dev copies. `skipLibCheck` and build-error bypasses remain disabled. `agentRules: false` prevents generated app-level rules from competing with reviewed root `AGENTS.md`. Scripts never install implicitly.
 
-F2 is workspace reconciliation only. No redesign, frontend merge into main, deployment or live chain operation is authorized.
-
-See [the verified F1 handoff](HANDOFF.md) for exact baseline and introducing commits, observed test outcomes and integration blockers. This handoff and the fixture inventory must stay outside the runtime AI planner's accessible files.
-
-Scripts never install implicitly (`verifyDepsBeforeRun: false`). Install explicitly with the single frozen root lockfile. TypeScript extends the strict shared base while preserving Next's bundler/JSX/DOM settings. Root typecheck prepares shared build exports before checking consumers. Full dependency declaration checks remain enabled; Node types stay pinned to 24.19.4.
-
-Both apps use `tsconfig.json` for editor/development typing and `tsconfig.check.json` for production typegen/build checks. The editor follows the active declarations imported by generated `next-env.d.ts`; the production config includes active generated route validators and excludes the stale development copy. This avoids duplicate `LayoutProps` declarations when both caches exist, without enabling `skipLibCheck` or `ignoreBuildErrors`. Stop development servers before running the production browser gate.
+F3 authorizes implementation, verified feature commits and pushes only. Main merges, deployments and chain broadcasts require separate human approval.
