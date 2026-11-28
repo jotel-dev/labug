@@ -10,6 +10,7 @@ import {
   OpenRouterAiProvider,
   ResilientAiRouter,
   resolveAiCredentials,
+  runLiveAiSmokeTest,
 } from '../dist/index.js';
 
 function jsonResponse(body, status = 200, headers = {}) {
@@ -333,4 +334,15 @@ test('createConfiguredAiProvider executes genuine free-tier smoke test only when
   });
   assert.equal(res.requiresReproduction, true);
   assert.ok(ai.getUsage().requestsUsed >= 1);
+});
+
+test('runLiveAiSmokeTest refuses deterministic-test and missing credentials', async () => {
+  await assert.rejects(
+    () => runLiveAiSmokeTest({ AI_PROVIDER: 'deterministic-test' }),
+    (err) => err instanceof EngineError && err.code === 'INVALID_REQUEST',
+  );
+  await assert.rejects(
+    () => runLiveAiSmokeTest({ AI_PROVIDER: 'groq' }),
+    (err) => err instanceof EngineError && err.code === 'COMPONENT_UNAVAILABLE',
+  );
 });

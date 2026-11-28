@@ -24,6 +24,7 @@ import {
   LabugHttpError,
   LabugSqliteStore,
   loadApiConfig,
+  signSessionCookieValue,
 } from '../dist/index.js';
 
 function makeScanRequest(overrides = {}) {
@@ -419,4 +420,67 @@ test('Fastify API enforces auth, idempotency, cursor polling, fix preconditions,
   const verification = await client1.verifyTransaction(txHash);
   assert.equal(verification.status, 'integrity-verified');
   assert.equal(verification.correctness, 'not-established');
+});
+
+test('Fastify API supports credentialed F4-A CORS, tilde idempotency keys, and HMAC session cookies', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'labug-api-cors-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const secret = 'session-secret-at-least-16-chars';
+  const app = await buildApiServer({
+    config: loadApiConfig({
+      LABUG_ALLOW_LOCAL_DEMO: 'true',
+      AI_PROVIDER: 'deterministic-test',
+      LABUG_CORS_ORIGINS: 'http://127.0.0.1:3000',
+      LABUG_SESSION_SECRET: secret,
+    }),
+    store: new LabugSqliteStore(':memory:'),
+    artifacts: new ArtifactStore(dir),
+    ai: new DeterministicTestAiProvider(),
+    browser: {
+      kind: 'test-double',
+      async isAvailable() {
+        return true;
+      },
+      async openSession() {
+        throw new Error('unused');
+      },
+    },
+    sandbox: new DisabledExecutionSandbox(),
+    explorer: {
+      async explore() {
+        return { reports: [], actionCount: 0, evidenceNotes: [] };
+      },
+    },
+  });
+
+  const address = await app.listen({ host: '127.0.0.1', port: 0 });
+  t.after(() => app.close());
+
+  const allowedCors = await globalThis.fetch(`${address}/api/health`, {
+    headers: { Origin: 'http://127.0.0.1:3000' },
+  });
+  assert.equal(
+    allowedCors.headers.get('access-control-allow-origin'),
+    'http://127.0.0.1:3000',
+  );
+  assert.equal(
+    allowedCors.headers.get('access-control-allow-credentials'),
+    'true',
+  );
+
+  const cookieValue = signSessionCookieValue('member-1', secret);
+  const res = await globalThis.fetch(`${address}/api/scans`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'f4a~scan~key-1',
+      Cookie: `labug_session=${cookieValue}`,
+      Origin: 'http://127.0.0.1:3000',
+    },
+    body: JSON.stringify(makeScanRequest()),
+  });
+  assert.equal(res.status, 202);
+  const job = await res.json();
+  assert.ok(job.id.startsWith('scan_'));
 });

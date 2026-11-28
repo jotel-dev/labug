@@ -16,3 +16,5 @@ export * from './sabotage.js';
 export * from './bisect.js';
 export * from './fuzz.js';
 export * from './evidence.js';
+export * from './git-workspace.js';
+export * from './smoke.js';
