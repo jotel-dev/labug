@@ -1,9 +1,19 @@
 {
   "name": "@labug/integration-tests",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
   "dependencies": {
+    "@labug/api": "workspace:*",
+    "@labug/cli": "workspace:*",
+    "@labug/core": "workspace:*",
     "@labug/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

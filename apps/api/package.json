@@ -1,9 +1,17 @@
 {
   "name": "@labug/api",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@labug/shared": "workspace:*"
+    "@fastify/cors": "11.4.3",
+    "@labug/core": "workspace:*",
+    "@labug/shared": "workspace:*",
+    "fastify": "5.12.8",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }
