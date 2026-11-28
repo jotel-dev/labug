@@ -257,19 +257,26 @@ export async function buildApiServer(
         deps.store.appendLog(
           scanId,
           'info',
-          `Exploration started using ${deps.ai.kind} planner`,
+          `Exploration started using ${deps.ai.kind} planner (${deps.ai.model})`,
         );
+        const exploreStart = Date.now();
         const exploration = await deps.explorer.explore(
           scanId,
           request,
           controller.signal,
         );
+        const exploreMs = Date.now() - exploreStart;
         for (const report of exploration.reports) {
           deps.store.upsertBug(actorId, report);
         }
         for (const note of exploration.evidenceNotes) {
           deps.store.appendLog(scanId, 'info', note);
         }
+        deps.store.appendLog(
+          scanId,
+          'info',
+          `Timing: exploration=${String(exploreMs)}ms, actions=${String(exploration.actionCount)}`,
+        );
         if (controller.signal.aborted) {
           deps.store.transitionScan(scanId, 'cancelled');
         } else {
@@ -314,17 +321,24 @@ export async function buildApiServer(
           );
         }
         deps.store.setScanPhase(fixJob.scanId, 'patching');
+        const fixStart = Date.now();
         const result = await deps.patchEngine.repair(
           fixJob.scanId,
           bug,
           scanRequest,
         );
+        const fixMs = Date.now() - fixStart;
         if (!result) {
           throw new EngineError(
             'EXECUTION_FAILED',
             'Patch generation produced no valid patch',
           );
         }
+        deps.store.appendLog(
+          fixJob.scanId,
+          'info',
+          `Timing: repair_and_validation=${String(fixMs)}ms`,
+        );
         deps.store.transitionFixJob(fixJob.id, 'completed');
       } catch (caught: unknown) {
         const detail =

@@ -1,11 +1,33 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { sha256Hex } from '@labug/shared/node';
 import { createConfiguredAiProvider } from './ai-providers.js';
 import { loadEngineConfig, resolveAiCredentials } from './config.js';
 import { EngineError } from './ids.js';
 import { DockerExecutionSandbox } from './sandbox.js';
+
+/** Load ignored local .env / .env.local files into trusted server process.env without overwriting existing vars. */
+export function loadServerDotEnv(startDir: string = process.cwd()): void {
+  if (typeof process.loadEnvFile !== 'function') return;
+  const candidates: string[] = [];
+  let dir = resolve(startDir);
+  for (let depth = 0; depth < 4; depth++) {
+    candidates.push(join(dir, '.env'), join(dir, '.env.local'));
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  for (const filePath of candidates) {
+    if (existsSync(filePath)) {
+      try {
+        process.loadEnvFile(filePath);
+      } catch {
+        // Ignore unreadable or malformed local env files cleanly.
+      }
+    }
+  }
+}
 
 export interface LiveAiSmokeReport {
   readonly provider: string;
@@ -131,6 +153,7 @@ if (
   process.argv[1] &&
   import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))
 ) {
+  loadServerDotEnv();
   const mode = process.argv[2] ?? 'ai';
   if (mode === 'sandbox') {
     const report = await runDockerSandboxSmokeTest(
