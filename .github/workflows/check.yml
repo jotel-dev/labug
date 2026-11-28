@@ -34,7 +34,10 @@ jobs:
         run: rustc --version
       - name: Install pinned Stellar CLI when a contract exists
         if: hashFiles('contracts/Cargo.toml') != ''
-        run: cargo install --locked stellar-cli --version 30.0.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+          cargo install --locked stellar-cli --version 30.0.1
       - name: Install pinned browser when browser tests exist
         if: hashFiles('tests/browser/playwright.config.ts') != ''
         run: pnpm --dir tests/browser exec playwright install --with-deps chromium
