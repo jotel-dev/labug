@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -116,17 +117,18 @@ export async function runRemoteSandboxVerification(options?: {
     const reproDir = join(tempRoot, 'repro');
     mkdirSync(workspaceDir, { recursive: true });
     mkdirSync(reproDir, { recursive: true });
+    chmodSync(workspaceDir, 0o777);
+    chmodSync(reproDir, 0o755);
 
     const testFileName = 'remote-isolation-check.test.mjs';
-    writeFileSync(
-      join(workspaceDir, testFileName),
-      CONTAINER_ISOLATION_TEST_SOURCE,
-      'utf8',
-    );
+    const testFilePath = join(workspaceDir, testFileName);
+    writeFileSync(testFilePath, CONTAINER_ISOLATION_TEST_SOURCE, 'utf8');
+    chmodSync(testFilePath, 0o644);
 
     const reproHostPath = join(reproDir, 'immutable-check.txt');
     const reproContent = 'labug-immutable-repro-fixture\n';
     writeFileSync(reproHostPath, reproContent, 'utf8');
+    chmodSync(reproHostPath, 0o644);
     const expectedSha256 = sha256Hex(readFileSync(reproHostPath));
 
     const result = await sandbox.run({

@@ -1,4 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { sha256Hex } from '@labug/shared/node';
@@ -118,6 +124,9 @@ export async function runDockerSandboxSmokeTest(
     const reproSource =
       "import assert from 'node:assert/strict'; import { test } from 'node:test'; test('isolation smoke', () => assert.equal(process.getuid?.() ?? 65532, 65532));\n";
     writeFileSync(reproFile, reproSource, 'utf8');
+    chmodSync(wsDir, 0o777);
+    chmodSync(reproDir, 0o755);
+    chmodSync(reproFile, 0o644);
     const expectedSha256 = sha256Hex(Buffer.from(reproSource, 'utf8'));
 
     const output = await sandbox.run({
@@ -160,6 +169,9 @@ if (
       process.env['LABUG_RUNNER_IMAGE'] ?? 'labug-runner:24.15.0-v1',
     );
     console.log(JSON.stringify(report, null, 2));
+    if (report.exitCode !== 0) {
+      process.exitCode = 1;
+    }
   } else {
     const report = await runLiveAiSmokeTest();
     console.log(JSON.stringify(report, null, 2));
