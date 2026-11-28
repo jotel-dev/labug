@@ -4,9 +4,9 @@
 
 ## Repository status
 
-Phase B0 implements shared contracts, canonical evidence/hash helpers, labelled development fixtures, workspace tooling and quality gates. The API, CLI, agent and Stellar packages contain **manifests only**. No engine, wallet, contract, signer service or deployment is implemented by this bootstrap.
+On `feat/frontend`, F4-B reconciles the completed frontend/demo with verified main and Member 3's separately approved free-provider engine update. The Next.js product, Fastify API, SQLite store, CLI, engine phase classes and controlled integration tests are present. [Exact startup and local owner authentication](docs/frontend/F4-LIVE-STARTUP.md) keep backend credentials server-side; no browser-to-Fastify CORS is needed for the same-origin bridge. Genuine scan/fix mutations stay blocked until restricted browser execution is verified.
 
-F1 is preserved separately on `feat/frontend`, HEAD `4a79f6e73b3ad3e640a473f3223c2fac4442410d`. Its two Next.js applications and browser tests have not been copied or merged here. The preserved known-good demo baseline is `7919529f2a9205585e5d51e4f732c6d0acc2ed86`, followed by three distinct planted-defect commits. See [integration sequencing](docs/INTEGRATION.md).
+The known-good demo baseline `7919529f2a9205585e5d51e4f732c6d0acc2ed86`, three independent defect commits and immutable reproduction test are preserved. The payment app is still a labelled simulation; Member 2's contract/helpers/trusted signer are pending. No genuine AI, isolated target execution or testnet proof is inferred from controlled tests. Main has not received the frontend merge. See the [F4-B handoff](docs/frontend/F4-B-HANDOFF.md), [five-line submission draft](docs/frontend/SUBMISSION-README.md), [timed pitch](docs/frontend/F4-DEMO-SCRIPT.md) and [supplied organizer rules/build-window concern](docs/hackathon-rules.md).
 
 The shared wire version is **`1.0.0-proposed.1`**. Members 2 and 3 must review it before it becomes accepted. Runtime types live in `packages/shared/src/types.ts` and are inferred from strict Zod schemas; there is no second manually maintained wire model.
 
@@ -15,7 +15,7 @@ The shared wire version is **`1.0.0-proposed.1`**. Members 2 and 3 must review i
 Use Node **24.15.0**, pnpm **12.16.1**, and the committed lockfile. The package-manager and engine pins are enforced during installation. Use `pnpm.cmd` on Windows if PowerShell blocks the `pnpm.ps1` shim. Install pnpm using the [official installation instructions](https://pnpm.io/installation/) with the exact pinned version.
 
 ```sh
-git clone --branch chore/bootstrap https://github.com/jotel-dev/labug.git
+git clone --branch feat/frontend https://github.com/jotel-dev/labug.git
 cd labug
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm check
@@ -25,8 +25,8 @@ Dependency lifecycle scripts are disabled. Package scripts do not install implic
 
 | Command                                        | Behavior                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                     | Runs available applications; exits 2 with UNAVAILABLE on this bootstrap-only branch.                        |
-| `pnpm build`                                   | Builds implemented workspace packages; currently `@labug/shared`.                                           |
+| `pnpm dev`                                     | Builds shared exports and runs the web/demo apps. Start Fastify separately using the F4 startup guide.      |
+| `pnpm build`                                   | Builds the implemented shared/core/API/CLI/web/demo workspace packages.                                     |
 | `pnpm typecheck`                               | Full strict TypeScript/declaration checking for implemented packages.                                       |
 | `pnpm lint`                                    | Root tooling plus each implemented workspace's lint command.                                                |
 | `pnpm format:check`                            | Verifies formatting, excluding immutable canonical bytes and hashed fixture artifacts.                      |
@@ -38,7 +38,7 @@ Dependency lifecycle scripts are disabled. Package scripts do not install implic
 | `pnpm capabilities`                            | Inventory only; explicitly does not execute tests.                                                          |
 | `pnpm check`                                   | Inventory, formatting, lint, types, build, unit tests and all available browser/integration/contract gates. |
 
-An unavailable component is not counted as a passing test. Newly implemented workspaces must provide build/typecheck/lint and real test scripts; browser source requires browser tests, and engine/API/CLI source requires integration tests. Rust source without its workspace/lockfile is an error. Normal F1 safety tests will join the combined gate after an approved integration. The intentionally failing planted-fixture reproduction suite remains a separate, visibly red evidence run; never weaken it to make CI green.
+An unavailable component is not counted as a passing test. Newly implemented workspaces must provide build/typecheck/lint and real test scripts; browser source requires browser tests, and engine/API/CLI source requires integration tests. Rust source without its workspace/lockfile is an error. The combined gate now runs frontend/browser and engine integration checks. The existing live-inference smoke test skips without a configured key; do not count that as a live pass. The intentionally failing planted-fixture reproduction suite remains a separate, visibly red evidence run; never weaken it to make CI green.
 
 ## Shared imports
 
