@@ -4,6 +4,7 @@ import {
   createConfiguredAiProvider,
   DisabledExecutionSandbox,
   DockerExecutionSandbox,
+  loadServerDotEnv,
   PlaywrightBrowserRunner,
   resolveAiCredentials,
 } from '@labug/core';
@@ -12,6 +13,7 @@ import { buildApiServer } from './server.js';
 import { LabugSqliteStore } from './store.js';
 
 export async function startApiServer(): Promise<void> {
+  loadServerDotEnv();
   const config = loadApiConfig();
   const store = new LabugSqliteStore(config.databasePath);
   const artifacts = new ArtifactStore(config.engine.artifactRootDir);
