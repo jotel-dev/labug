@@ -3,10 +3,16 @@ import { Button } from '@/components/ui/button';
 import { Status } from '@/components/status';
 import { CodeView } from '@/components/code-view';
 import { Notice } from '@/components/product-ui';
-export default function Foundation() {
+import { configuredSourceMode } from '@/lib/web-config.server';
+export default async function Foundation({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const source = configuredSourceMode((await searchParams).mode);
   return (
     <>
-      <Navigation />
+      <Navigation source={source} />
       <main id="main" className="mx-auto max-w-5xl space-y-12 px-6 py-16">
         <section>
           <p className="text-xs uppercase tracking-widest text-primary">

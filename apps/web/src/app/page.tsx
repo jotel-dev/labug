@@ -12,7 +12,14 @@ import { Navigation } from '@/components/navigation';
 import { Button } from '@/components/ui/button';
 import { ProductPreview } from '@/components/product-preview';
 import { CodeView } from '@/components/code-view';
-export default function Home() {
+import { configuredSourceMode } from '@/lib/web-config.server';
+import { sourceHref } from '@/lib/product-services';
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const source = configuredSourceMode((await searchParams).mode);
   const steps = [
     {
       icon: Search,
@@ -37,7 +44,7 @@ export default function Home() {
   ];
   return (
     <>
-      <Navigation />
+      <Navigation source={source} />
       <main
         id="main"
         className="mx-auto max-w-7xl px-5 pb-10 pt-10 sm:px-8 lg:px-10 lg:pt-16"
@@ -63,7 +70,7 @@ export default function Home() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/scans/new">
+                <Link href={sourceHref('/scans/new', source)}>
                   Start a scan
                   <ArrowRight aria-hidden="true" />
                 </Link>

@@ -19,6 +19,7 @@ export default defineConfig({
     'review.spec.ts',
     'verification.spec.ts',
     'experience.spec.ts',
+    'live-adapter.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
