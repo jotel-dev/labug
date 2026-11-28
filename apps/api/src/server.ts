@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import {
@@ -9,6 +9,7 @@ import {
   canonicalize,
   FixRequestSchema,
   HealthResponseSchema,
+  IdentifierSchema,
   ProofBundleSchema,
   ScanEventsResponseSchema,
   ScanIdSchema,
@@ -41,7 +42,50 @@ import {
 import type { ApiConfig } from './config.js';
 import type { LabugSqliteStore } from './store.js';
 
-const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._~:-]{1,128}$/;
+
+/** Create a server-signed HttpOnly session cookie value (`actorId.signatureHex`). */
+export function signSessionCookieValue(
+  actorId: string,
+  sessionSecret: string,
+): string {
+  const validActor = IdentifierSchema.parse(actorId);
+  const sig = createHmac('sha256', sessionSecret)
+    .update(validActor)
+    .digest('hex');
+  return `${validActor}.${sig}`;
+}
+
+function verifySessionCookieHeader(
+  cookieHeader: string | undefined,
+  sessionSecret: string | null,
+): string | null {
+  if (!cookieHeader || !sessionSecret) return null;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const name = pair.slice(0, idx).trim();
+    const val = pair.slice(idx + 1).trim();
+    if (name !== 'labug_session') continue;
+    const dot = val.lastIndexOf('.');
+    if (dot <= 0) return null;
+    const actor = val.slice(0, dot);
+    const sigHex = val.slice(dot + 1);
+    if (!IdentifierSchema.safeParse(actor).success) return null;
+    if (!/^[0-9a-f]{64}$/.test(sigHex)) return null;
+    const expected = createHmac('sha256', sessionSecret).update(actor).digest();
+    const actual = Buffer.from(sigHex, 'hex');
+    if (
+      actual.length === expected.length &&
+      timingSafeEqual(actual, expected)
+    ) {
+      return actor;
+    }
+    return null;
+  }
+  return null;
+}
 
 export interface ApiServerDependencies {
   readonly config: ApiConfig;
@@ -137,6 +181,7 @@ export async function buildApiServer(
         false,
       );
     },
+    credentials: true,
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   });
@@ -144,21 +189,37 @@ export async function buildApiServer(
   const activeScans = new Set<string>();
   const abortControllers = new Map<string, AbortController>();
 
-  const authenticate = (authHeader: string | undefined): string => {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new EngineError('UNAUTHENTICATED', 'Missing bearer token');
+  const authenticate = (
+    authHeader: string | undefined,
+    cookieHeader: string | undefined,
+  ): string => {
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (!token) {
+        throw new EngineError('UNAUTHENTICATED', 'Empty bearer token');
+      }
+      const resolved = deps.authenticateToken
+        ? deps.authenticateToken(token)
+        : (deps.config.authTokens[token] ?? null);
+      if (!resolved) {
+        throw new EngineError(
+          'UNAUTHENTICATED',
+          'Invalid authentication token',
+        );
+      }
+      return resolved;
     }
-    const token = authHeader.slice('Bearer '.length).trim();
-    if (!token) {
-      throw new EngineError('UNAUTHENTICATED', 'Empty bearer token');
+    const cookieActor = verifySessionCookieHeader(
+      cookieHeader,
+      deps.config.sessionSecret,
+    );
+    if (cookieActor) {
+      return cookieActor;
     }
-    const resolved = deps.authenticateToken
-      ? deps.authenticateToken(token)
-      : (deps.config.authTokens[token] ?? null);
-    if (!resolved) {
-      throw new EngineError('UNAUTHENTICATED', 'Invalid authentication token');
-    }
-    return resolved;
+    throw new EngineError(
+      'UNAUTHENTICATED',
+      'Missing bearer token or valid session cookie',
+    );
   };
 
   const requireIdempotencyKey = (
@@ -346,7 +407,7 @@ export async function buildApiServer(
   });
 
   app.post('/api/scans', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const idempotencyKey = requireIdempotencyKey(
       req.headers['idempotency-key'],
     );
@@ -446,7 +507,7 @@ export async function buildApiServer(
   });
 
   app.get('/api/scans/:scanId', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const params = req.params as { scanId?: string };
     const idCheck = ScanIdSchema.safeParse(params.scanId);
     if (!idCheck.success) {
@@ -460,7 +521,7 @@ export async function buildApiServer(
   });
 
   app.get('/api/scans/:scanId/events', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const params = req.params as { scanId?: string };
     const query = req.query as { after?: string };
     const idCheck = ScanIdSchema.safeParse(params.scanId);
@@ -498,7 +559,7 @@ export async function buildApiServer(
   });
 
   app.get('/api/scans/:scanId/bugs', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const params = req.params as { scanId?: string };
     const idCheck = ScanIdSchema.safeParse(params.scanId);
     if (!idCheck.success) {
@@ -518,7 +579,7 @@ export async function buildApiServer(
   });
 
   app.get('/api/bugs/:bugId', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const params = req.params as { bugId?: string };
     const idCheck = BugIdSchema.safeParse(params.bugId);
     if (!idCheck.success) {
@@ -535,7 +596,7 @@ export async function buildApiServer(
   });
 
   app.post('/api/bugs/:bugId/fix', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const idempotencyKey = requireIdempotencyKey(
       req.headers['idempotency-key'],
     );
@@ -635,7 +696,7 @@ export async function buildApiServer(
   });
 
   app.get('/api/proofs/:proofId', async (req, reply) => {
-    const actorId = authenticate(req.headers.authorization);
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const params = req.params as { proofId?: string };
     const idCheck = Sha256Schema.safeParse(params.proofId);
     if (!idCheck.success) {

@@ -34,12 +34,13 @@ export interface DetailedExplorationResult extends ExplorationResult {
 
 function summarizeInteractive(obs: BrowserObservation): string {
   return obs.interactiveElements
+    .slice(0, 25)
     .map(
       (el) =>
-        `${el.tag}[${el.selector}] name=${JSON.stringify(el.name)} type=${el.type ?? 'none'} disabled=${String(el.disabled)}`,
+        `${el.tag}[${el.selector}] name=${JSON.stringify(el.name.slice(0, 60))} type=${el.type ?? 'none'} disabled=${String(el.disabled)}`,
     )
     .join('\n')
-    .slice(0, 4000);
+    .slice(0, 2500);
 }
 
 function formatActionStep(action: ProposedBrowserAction): string {
@@ -153,11 +154,14 @@ export class AutonomousBugExplorer implements BugExplorer {
           url: observation.url,
           title: observation.title,
           interactiveSummary: summarizeInteractive(observation),
-          recentConsoleErrors: observation.consoleErrors.slice(-5),
+          recentConsoleErrors: observation.consoleErrors.slice(-3),
           recentNetworkFailures: observation.failedResponses
-            .slice(-5)
+            .slice(-3)
             .map((r) => `${String(r.status)} ${r.url}`),
-          history: history.slice(-15),
+          history: history.slice(-8),
+          ...(this.#ai.capabilities.vision && observation.screenshotPng
+            ? { screenshotPng: observation.screenshotPng }
+            : {}),
         });
 
         if (proposed.kind === 'navigate') {
@@ -271,8 +275,9 @@ export class AutonomousBugExplorer implements BugExplorer {
       await session.close();
     }
 
+    const usage = this.#ai.getUsage();
     evidenceNotes.push(
-      `Exploration executed ${String(actionTrace.length)} action(s) with ${this.#ai.kind} planner; found ${String(reports.length)} suspected issue(s).`,
+      `Exploration executed ${String(actionTrace.length)} action(s) with ${usage.activeProvider} (${usage.activeModel}, kind=${this.#ai.kind}, requests=${String(usage.requestsUsed)}, tokens=${String(usage.totalTokens)}, fallbacks=${String(usage.fallbackCount)}); found ${String(reports.length)} suspected issue(s).`,
     );
 
     return {
