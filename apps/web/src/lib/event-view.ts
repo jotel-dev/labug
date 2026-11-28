@@ -1,8 +1,51 @@
 import {
   ScanEventsResponseSchema,
+  canonicalize,
   type ScanEvent,
   type ScanEventsResponse,
 } from '@labug/shared/v1';
+import { ProductError } from './product-api.ts';
+
+/** Local idempotent assembly only. HTTP still requires the exact requested cursor. */
+export function mergeEventPage(
+  current: readonly ScanEvent[],
+  page: ScanEventsResponse,
+): ScanEvent[] {
+  const parsed = ScanEventsResponseSchema.parse(page);
+  const last = current.at(-1)?.sequence ?? 0;
+  if (
+    parsed.after > last ||
+    (current[0] && current[0].scanId !== parsed.scanId)
+  )
+    throw new ProductError(
+      'STATE_CONFLICT',
+      'The event stream has a missing cursor or a different scan identity.',
+    );
+  const known = new Map(current.map((event) => [event.sequence, event]));
+  for (const event of parsed.items) {
+    const previous = known.get(event.sequence);
+    if (
+      event.sequence <= last &&
+      (!previous || canonicalize(previous) !== canonicalize(event))
+    )
+      throw new ProductError(
+        'STATE_CONFLICT',
+        'A repeated event identifier has conflicting content. Reconnect without accepting the changed history.',
+      );
+  }
+  const fresh = parsed.items.filter((event) => event.sequence > last);
+  if (current.length + fresh.length > 2000)
+    throw new ProductError(
+      'RESOURCE_LIMIT',
+      'The 2,000-event display limit was reached. Inspect retained evidence before opening a fresh view.',
+    );
+  return appendEvents(current, {
+    ...parsed,
+    after: last,
+    items: fresh,
+    nextAfter: Math.max(last, parsed.nextAfter),
+  });
+}
 export function appendEvents(
   current: readonly ScanEvent[],
   page: ScanEventsResponse,

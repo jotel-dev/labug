@@ -1,8 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { BugReport, ScanEvent, ScanJob } from '@labug/shared/v1';
-import type { ProductServices, SourceMode } from '@/lib/product-services';
-import { appendEvents } from '@/lib/event-view';
+import {
+  scopeServices,
+  type ProductServices,
+  type SourceMode,
+} from '@/lib/product-services';
+import { mergeEventPage } from '@/lib/event-view';
 import { ProductError } from '@/lib/product-api';
 type Snapshot = {
   job: ScanJob;
@@ -31,18 +35,21 @@ export function useScanFeed(
     if (cache.current.key !== key)
       cache.current = { key, after: 0, events: [] };
     let active = true;
+    const controller = new AbortController();
+    const scoped = scopeServices(services, controller.signal);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = Date.now();
     async function poll() {
       try {
         const previous = cache.current;
-        const page = await services.api.getEvents(id, previous.after);
+        const page = await scoped.api.getEvents(id, previous.after);
+        if (!active) return;
         const [job, bugs] = await Promise.all([
-          services.api.getScan(id),
-          services.api.getBugs(id),
+          scoped.api.getScan(id),
+          scoped.api.getBugs(id),
         ]);
         if (!active) return;
-        const events = appendEvents(previous.events, page);
+        const events = mergeEventPage(previous.events, page);
         cache.current = { key, after: page.nextAfter, events };
         setView({
           key,
@@ -69,6 +76,7 @@ export function useScanFeed(
     void poll();
     return () => {
       active = false;
+      controller.abort();
       if (timer !== undefined) clearTimeout(timer);
     };
   }, [id, key, revision, services, source]);
