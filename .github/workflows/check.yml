@@ -48,3 +48,9 @@ jobs:
         run: pnpm --dir tests/browser exec playwright install --with-deps chromium
       - name: Check formatting, lint, types, builds, tests and contracts
         run: pnpm check
+      - name: Upload verified Soroban WASM
+        if: success() && hashFiles('contracts/Cargo.toml') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: labug-registry-wasm
+          path: contracts/target/wasm32v1-none/release/labug_registry.wasm
