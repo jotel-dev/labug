@@ -82,6 +82,8 @@ White canvas, restrained neutral borders, Geist Sans/Mono, one blue action accen
 
 [F3 integration boundaries](F3-INTEGRATION.md) describe the injected shared client, HTTP transport, bounded cursor polling, artifact reader, canonical hashing and verification limits. The browser verifies detached signatures only; it holds no signing key. A trusted verifier must establish registered-account binding and ledger observations. A registered hash does not prove software correctness.
 
+The [verified F3 handoff](F3-HANDOFF.md) records milestone commits, checks, preserved history, live integration prerequisites and the recommended F4 plan.
+
 The proposed API has no history-list, artifact-fetch, cancellation, merge or deployment endpoint. The frontend does not invent them. Private artifact delivery, authoritative actor/authentication, server authorization/SSRF/sandbox enforcement, proof associations, live testnet wallets and registry outcomes remain integration prerequisites. The demo's existing typed payment adapter remains simulated until Member 2 supplies verified helpers and a gated trusted signer.
 
 ## Workspace and versions
