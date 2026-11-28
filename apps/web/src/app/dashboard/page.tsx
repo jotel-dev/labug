@@ -1,6 +1,6 @@
 import { Dashboard } from '@/components/dashboard';
 import { ProductShell } from '@/components/product-shell';
-import { sourceMode } from '@/lib/product-services';
+import { configuredSourceMode as sourceMode } from '@/lib/web-config.server';
 export default async function DashboardPage({
   searchParams,
 }: {

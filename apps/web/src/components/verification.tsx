@@ -10,7 +10,11 @@ import { Notice, PageHeading } from '@/components/product-ui';
 import { Status } from '@/components/status';
 import { useProduct } from '@/components/product-context';
 import { useResource } from '@/components/use-resource';
-import { sourceHref, type SourceMode } from '@/lib/product-services';
+import {
+  sourceHref,
+  scopeServices,
+  type SourceMode,
+} from '@/lib/product-services';
 import { errorMessage, ProductError } from '@/lib/product-api';
 import {
   browserIntegrity,
@@ -104,32 +108,36 @@ export function VerificationDetails({
   source: SourceMode;
 }) {
   const services = useProduct(source);
-  const load = useCallback(async () => {
-    const verification = await services.api.verifyTransaction(txHash);
-    let bundle: ProofBundle | null = null;
-    let check: BrowserIntegrity | null = null;
-    let packageError: string | null = null;
-    if (verification.proofId) {
-      try {
-        bundle = await services.api.getProof(verification.proofId);
-        check = await browserIntegrity(bundle);
-      } catch (error) {
-        packageError = errorMessage(error);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const scoped = scopeServices(services, signal);
+      const verification = await scoped.api.verifyTransaction(txHash);
+      let bundle: ProofBundle | null = null;
+      let check: BrowserIntegrity | null = null;
+      let packageError: string | null = null;
+      if (verification.proofId) {
+        try {
+          bundle = await scoped.api.getProof(verification.proofId);
+          check = await browserIntegrity(bundle);
+        } catch (error) {
+          packageError = errorMessage(error);
+        }
       }
-    }
-    if (
-      verification.status === 'integrity-verified' &&
-      bundle &&
-      (bundle.manifest.kind !== verification.manifestKind ||
-        bundle.receipt.kind !== 'stellar-testnet' ||
-        bundle.receipt.transactionHash !== txHash)
-    )
-      throw new ProductError(
-        'STATE_CONFLICT',
-        'Verification and evidence package identities disagree.',
-      );
-    return { verification, bundle, check, packageError };
-  }, [services, txHash]);
+      if (
+        verification.status === 'integrity-verified' &&
+        bundle &&
+        (bundle.manifest.kind !== verification.manifestKind ||
+          bundle.receipt.kind !== 'stellar-testnet' ||
+          bundle.receipt.transactionHash !== txHash)
+      )
+        throw new ProductError(
+          'STATE_CONFLICT',
+          'Verification and evidence package identities disagree.',
+        );
+      return { verification, bundle, check, packageError };
+    },
+    [services, txHash],
+  );
   const { result, retry } = useResource(`verify:${source}:${txHash}`, load);
   if (result.state === 'loading')
     return (

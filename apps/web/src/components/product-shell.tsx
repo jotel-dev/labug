@@ -71,7 +71,7 @@ export function ProductShell({
             <div className="mb-7">
               <FixtureNotice />
               <Link
-                href="/dashboard"
+                href="/dashboard?mode=api"
                 className="mt-2 inline-flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-4"
               >
                 Exit simulation · use API mode

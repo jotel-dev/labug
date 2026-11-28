@@ -5,6 +5,7 @@ import './globals.css';
 import { ProductProvider } from '@/components/product-context';
 import { fixtureAssets } from '@/lib/fixture-assets.server';
 import { OriginSchema } from '@labug/shared/v1';
+import { publicWebConfiguration } from '@/lib/web-config.server';
 export const metadata: Metadata = {
   metadataBase: new URL(
     OriginSchema.parse(
@@ -26,7 +27,10 @@ export default async function RootLayout({
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <ProductProvider assets={await fixtureAssets()}>
+        <ProductProvider
+          assets={await fixtureAssets()}
+          configuration={publicWebConfiguration()}
+        >
           {children}
         </ProductProvider>
       </body>

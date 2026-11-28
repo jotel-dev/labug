@@ -5,7 +5,11 @@ import { LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { parseDraftTarget } from '@/lib/integration';
 import { scanRequest, emptyScanFields, type ScanFields } from '@/lib/scan-form';
-import { sourceHref, type SourceMode } from '@/lib/product-services';
+import {
+  sourceHref,
+  scopeServices,
+  type SourceMode,
+} from '@/lib/product-services';
 import { sampleRequest } from '@/lib/fixture-api';
 import { errorMessage } from '@/lib/product-api';
 import { useProduct } from '@/components/product-context';
@@ -25,13 +29,20 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
     if (issues.length) issueSummary.current?.focus();
   }, [issues]);
   const prepared = useRef<{ request: ScanRequest; key: string } | null>(null);
-  const loadHealth = useCallback(() => services.api.health(), [services]);
+  const mutation = useRef<AbortController | null>(null);
+  useEffect(() => () => mutation.current?.abort(), []);
+  const loadHealth = useCallback(
+    (signal: AbortSignal) => scopeServices(services, signal).api.health(),
+    [services],
+  );
   const { result: health, retry } = useResource(
     `scan-health:${source}`,
     loadHealth,
   );
   const apiReady =
-    health.state === 'ready' && health.value.components.engine === 'ready';
+    health.state === 'ready' &&
+    health.value.components.engine === 'ready' &&
+    health.value.components.browser === 'ready';
   function change<K extends keyof ScanFields>(name: K, value: ScanFields[K]) {
     setFields((current) => ({ ...current, [name]: value }));
     setSaved(false);
@@ -59,16 +70,19 @@ export function ScanDraft({ source = 'api' }: { source?: SourceMode }) {
     prepared.current ??= { request: parsed.data, key: crypto.randomUUID() };
     setSubmitting(true);
     setIssues([]);
+    const controller = new AbortController();
+    mutation.current = controller;
     try {
-      const job = await services.api.createScan(
-        prepared.current.request,
-        prepared.current.key,
-      );
+      const job = await scopeServices(
+        services,
+        controller.signal,
+      ).api.createScan(prepared.current.request, prepared.current.key);
+      if (controller.signal.aborted) return;
       router.push(sourceHref(`/scans/${job.id}`, source));
     } catch (failure) {
-      setIssues([errorMessage(failure)]);
+      if (!controller.signal.aborted) setIssues([errorMessage(failure)]);
     } finally {
-      setSubmitting(false);
+      if (!controller.signal.aborted) setSubmitting(false);
     }
   }
   return (

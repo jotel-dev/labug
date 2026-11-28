@@ -1,6 +1,6 @@
 import { ProductShell } from '@/components/product-shell';
 import { ScanSummary } from '@/components/scan-summary';
-import { sourceMode } from '@/lib/product-services';
+import { configuredSourceMode as sourceMode } from '@/lib/web-config.server';
 export default async function ScanPage({
   params,
   searchParams,

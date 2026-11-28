@@ -1,5 +1,5 @@
 import { ProductShell } from '@/components/product-shell';
-import { sourceMode } from '@/lib/product-services';
+import { configuredSourceMode as sourceMode } from '@/lib/web-config.server';
 import { ScanDraft } from '@/components/scan-draft';
 export default async function NewScan({
   searchParams,

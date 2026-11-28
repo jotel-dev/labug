@@ -1,6 +1,6 @@
 import { ProductShell } from '@/components/product-shell';
 import { BugDetails } from '@/components/bug-details';
-import { sourceMode } from '@/lib/product-services';
+import { configuredSourceMode as sourceMode } from '@/lib/web-config.server';
 export default async function BugPage({
   params,
   searchParams,

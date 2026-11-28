@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, GitPullRequest } from 'lucide-react';
 import { SCHEMA_VERSION } from '@labug/shared/v1';
@@ -11,7 +11,11 @@ import { SabotageTimeline } from '@/components/sabotage-timeline';
 import { Notice, PageHeading, Severity } from '@/components/product-ui';
 import { useProduct } from '@/components/product-context';
 import { useResource } from '@/components/use-resource';
-import { sourceHref, type SourceMode } from '@/lib/product-services';
+import {
+  sourceHref,
+  scopeServices,
+  type SourceMode,
+} from '@/lib/product-services';
 import { errorMessage, ProductError } from '@/lib/product-api';
 
 export function BugDetails({
@@ -26,24 +30,30 @@ export function BugDetails({
   const [notice, setNotice] = useState('');
   const [reviewed, setReviewed] = useState(false);
   const key = useRef<string | null>(null);
-  const load = useCallback(async () => {
-    const bug = await services.api.getBug(bugId);
-    const proofId = await services.proofForBug(bugId);
-    const bundle = proofId ? await services.api.getProof(proofId) : null;
-    if (
-      bundle &&
-      (bundle.manifest.bugId !== bug.id ||
-        bundle.manifest.scanId !== bug.scanId ||
-        (bug.status === 'confirmed' &&
-          bundle.manifest.reproduction.test.sha256 !==
-            bug.reproduction.test.sha256))
-    )
-      throw new ProductError(
-        'STATE_CONFLICT',
-        'The finding and evidence package have different identities.',
-      );
-    return { bug, bundle };
-  }, [bugId, services]);
+  const mutation = useRef<AbortController | null>(null);
+  useEffect(() => () => mutation.current?.abort(), []);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const scoped = scopeServices(services, signal);
+      const bug = await scoped.api.getBug(bugId);
+      const proofId = await scoped.proofForBug(bugId);
+      const bundle = proofId ? await scoped.api.getProof(proofId) : null;
+      if (
+        bundle &&
+        (bundle.manifest.bugId !== bug.id ||
+          bundle.manifest.scanId !== bug.scanId ||
+          (bug.status === 'confirmed' &&
+            bundle.manifest.reproduction.test.sha256 !==
+              bug.reproduction.test.sha256))
+      )
+        throw new ProductError(
+          'STATE_CONFLICT',
+          'The finding and evidence package have different identities.',
+        );
+      return { bug, bundle };
+    },
+    [bugId, services],
+  );
   const { result, retry } = useResource(`bug:${source}:${bugId}`, load);
   if (result.state === 'loading')
     return (
@@ -79,8 +89,10 @@ export function BugDetails({
     setRequesting(true);
     setNotice('');
     key.current ??= crypto.randomUUID();
+    const controller = new AbortController();
+    mutation.current = controller;
     try {
-      const fix = await services.api.fixBug(
+      const fix = await scopeServices(services, controller.signal).api.fixBug(
         bug.id,
         {
           schemaVersion: SCHEMA_VERSION,
@@ -89,13 +101,14 @@ export function BugDetails({
         },
         key.current,
       );
+      if (controller.signal.aborted) return;
       setNotice(
         `${simulated ? 'Simulated fix' : 'Isolated fix'} ${fix.id} is ${fix.status}. No merge or deployment was requested.`,
       );
     } catch (failure) {
-      setNotice(errorMessage(failure));
+      if (!controller.signal.aborted) setNotice(errorMessage(failure));
     } finally {
-      setRequesting(false);
+      if (!controller.signal.aborted) setRequesting(false);
     }
   }
   return (

@@ -4,7 +4,10 @@ export type Resource<T> =
   | { state: 'loading' }
   | { state: 'ready'; value: T }
   | { state: 'error'; error: unknown };
-export function useResource<T>(key: string, load: () => Promise<T>) {
+export function useResource<T>(
+  key: string,
+  load: (signal: AbortSignal) => Promise<T>,
+) {
   const [result, setResult] = useState<{ key: string; data: Resource<T> }>({
     key,
     data: { state: 'loading' },
@@ -12,7 +15,8 @@ export function useResource<T>(key: string, load: () => Promise<T>) {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
-    load().then(
+    const controller = new AbortController();
+    load(controller.signal).then(
       (value) => {
         if (active) setResult({ key, data: { state: 'ready', value } });
       },
@@ -22,6 +26,7 @@ export function useResource<T>(key: string, load: () => Promise<T>) {
     );
     return () => {
       active = false;
+      controller.abort();
     };
   }, [key, load, revision]);
   return {

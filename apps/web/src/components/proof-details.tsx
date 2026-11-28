@@ -8,9 +8,14 @@ import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/copy-button';
 import { DownloadButton } from '@/components/download-button';
 import { SabotageTimeline } from '@/components/sabotage-timeline';
+import { StellarObservations } from '@/components/stellar-observations';
 import { Notice, PageHeading } from '@/components/product-ui';
 import { Status } from '@/components/status';
-import { sourceHref, type SourceMode } from '@/lib/product-services';
+import {
+  sourceHref,
+  scopeServices,
+  type SourceMode,
+} from '@/lib/product-services';
 import { browserIntegrity, transactionExplorer } from '@/lib/proof-view';
 import { errorMessage } from '@/lib/product-api';
 export function ProofDetails({
@@ -21,10 +26,15 @@ export function ProofDetails({
   source: SourceMode;
 }) {
   const services = useProduct(source);
-  const load = useCallback(async () => {
-    const bundle = await services.api.getProof(proofId);
-    return { bundle, check: await browserIntegrity(bundle) };
-  }, [proofId, services]);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const bundle = await scopeServices(services, signal).api.getProof(
+        proofId,
+      );
+      return { bundle, check: await browserIntegrity(bundle) };
+    },
+    [proofId, services],
+  );
   const { result, retry } = useResource(`proof:${source}:${proofId}`, load);
   if (result.state === 'loading')
     return (
@@ -132,6 +142,11 @@ export function ProofDetails({
               Stellar verifier; this page does not invent their results.
             </p>
           </section>
+          <StellarObservations
+            records={manifest.stellarTransactions}
+            services={services}
+            allowExplorer={!simulated}
+          />
           <SabotageTimeline
             manifest={manifest}
             services={services}
@@ -241,7 +256,7 @@ export function ProofDetails({
             <div className="mt-6 space-y-3">
               <Link
                 className="block text-sm text-primary underline underline-offset-4"
-                href={`/verify/${receipt.transactionHash}`}
+                href={sourceHref(`/verify/${receipt.transactionHash}`, source)}
               >
                 Verify the registered transaction
               </Link>

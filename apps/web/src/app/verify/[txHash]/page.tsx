@@ -1,6 +1,6 @@
 import { ProductShell } from '@/components/product-shell';
 import { VerificationDetails } from '@/components/verification';
-import { sourceMode } from '@/lib/product-services';
+import { configuredSourceMode as sourceMode } from '@/lib/web-config.server';
 export default async function VerifyTransactionPage({
   params,
   searchParams,

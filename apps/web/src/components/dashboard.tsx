@@ -11,43 +11,51 @@ import {
 } from '@/components/product-ui';
 import { useProduct } from '@/components/product-context';
 import { useResource } from '@/components/use-resource';
-import { sourceHref, type SourceMode } from '@/lib/product-services';
+import {
+  sourceHref,
+  scopeServices,
+  type SourceMode,
+} from '@/lib/product-services';
 import { errorMessage } from '@/lib/product-api';
 export function Dashboard({ source }: { source: SourceMode }) {
   const services = useProduct(source);
   const [filter, setFilter] = useState('all');
-  const load = useCallback(async () => {
-    const jobs = await services.history();
-    let connectionError: string | null = null;
-    if (source === 'api') {
-      try {
-        const health = await services.api.health();
-        if (health.components.engine !== 'ready')
-          connectionError =
-            'The engine is unavailable. Existing session records remain readable.';
-      } catch (error) {
-        connectionError = errorMessage(error);
-      }
-    }
-    const evidence = await Promise.all(
-      jobs.map(async (job) => {
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const scoped = scopeServices(services, signal);
+      const jobs = await scoped.history();
+      let connectionError: string | null = null;
+      if (source === 'api') {
         try {
-          const bugs = await services.api.getBugs(job.id);
-          for (const bug of bugs.items) {
-            const id = await services.proofForBug(bug.id);
-            if (id) {
-              const bundle = await services.api.getProof(id);
-              return { scanId: job.id, id, kind: bundle.receipt.kind };
-            }
-          }
-        } catch {
-          /* Missing linkage stays unknown; no fixture fallback. */
+          const health = await scoped.api.health();
+          if (health.components.engine !== 'ready')
+            connectionError =
+              'The engine is unavailable. Existing session records remain readable.';
+        } catch (error) {
+          connectionError = errorMessage(error);
         }
-        return null;
-      }),
-    );
-    return { jobs, connectionError, evidence };
-  }, [services, source]);
+      }
+      const evidence = await Promise.all(
+        jobs.map(async (job) => {
+          try {
+            const bugs = await scoped.api.getBugs(job.id);
+            for (const bug of bugs.items) {
+              const id = await scoped.proofForBug(bug.id);
+              if (id) {
+                const bundle = await scoped.api.getProof(id);
+                return { scanId: job.id, id, kind: bundle.receipt.kind };
+              }
+            }
+          } catch {
+            /* Missing linkage stays unknown; no fixture fallback. */
+          }
+          return null;
+        }),
+      );
+      return { jobs, connectionError, evidence };
+    },
+    [services, source],
+  );
   const { result, retry } = useResource(`dashboard:${source}`, load);
   const jobs = result.state === 'ready' ? result.value.jobs : [];
   const visible = jobs.filter(

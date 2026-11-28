@@ -5,16 +5,13 @@ import {
   DISPLAY_PATCH_PATH,
 } from './fixture-api.ts';
 import { checkedArtifact, type Artifact } from './browser-evidence.ts';
-import { httpApiClient } from './product-api.ts';
+import { httpApiClient, type CancellableApiClient } from './product-api.ts';
 import { validatedApiClient } from './integration.ts';
-export type SourceMode = 'api' | 'fixture';
-export function sourceMode(value: string | string[] | undefined): SourceMode {
-  return value === 'fixture' ? 'fixture' : 'api';
-}
+import type { SourceMode } from './api-config.ts';
+export type { SourceMode } from './api-config.ts';
+export { resolveSourceMode as sourceMode } from './api-config.ts';
 export function sourceHref(path: string, source: SourceMode): string {
-  return source === 'fixture'
-    ? `${path}${path.includes('?') ? '&' : '?'}mode=fixture`
-    : path;
+  return `${path}${path.includes('?') ? '&' : '?'}mode=${source}`;
 }
 export type ProductServices = {
   api: LabugApiClient;
@@ -22,7 +19,11 @@ export type ProductServices = {
   proofForBug(id: string): Promise<string | null>;
   readArtifact(artifact: Artifact): Promise<Uint8Array | null>;
   advance?: (id: string) => Promise<void>;
+  forSignal?: (signal: AbortSignal) => ProductServices;
 };
+export function scopeServices(services: ProductServices, signal: AbortSignal) {
+  return services.forSignal?.(signal) ?? services;
+}
 export function fixtureServices(
   assets: Readonly<Record<string, string>>,
 ): ProductServices {
@@ -49,30 +50,40 @@ export function apiServices(
 ): ProductServices {
   const scans = new Map<string, ScanJob>();
   const proofs = new Map<string, string>();
-  const validated = validatedApiClient(client);
-  const api: LabugApiClient = {
-    ...validated,
-    async createScan(request, key) {
-      const job = await validated.createScan(request, key);
-      scans.set(job.id, job);
-      return job;
-    },
-    async getScan(id) {
-      const job = await validated.getScan(id);
-      scans.set(job.id, job);
-      return job;
-    },
-    async getProof(id) {
-      const bundle = await validated.getProof(id);
-      proofs.set(bundle.manifest.bugId, id);
-      return bundle;
-    },
-  };
-  return {
-    api,
-    history: async () =>
-      Promise.all(Array.from(scans.keys(), (id) => api.getScan(id))),
-    proofForBug: async (id) => proofs.get(id) ?? null,
-    readArtifact: async () => null,
-  };
+  function bind(transport: LabugApiClient): ProductServices {
+    const validated = validatedApiClient(transport);
+    const api: LabugApiClient = {
+      ...validated,
+      async createScan(request, key) {
+        const job = await validated.createScan(request, key);
+        scans.set(job.id, job);
+        return job;
+      },
+      async getScan(id) {
+        const job = await validated.getScan(id);
+        scans.set(job.id, job);
+        return job;
+      },
+      async getProof(id) {
+        const bundle = await validated.getProof(id);
+        proofs.set(bundle.manifest.bugId, id);
+        return bundle;
+      },
+    };
+    return {
+      api,
+      history: async () =>
+        Promise.all(Array.from(scans.keys(), (id) => api.getScan(id))),
+      proofForBug: async (id) => proofs.get(id) ?? null,
+      readArtifact: async () => null,
+      forSignal: (signal) =>
+        bind(
+          isCancellable(transport) ? transport.withSignal(signal) : transport,
+        ),
+    };
+  }
+  return bind(client);
+}
+function isCancellable(client: LabugApiClient): client is CancellableApiClient {
+  return 'withSignal' in client && typeof client.withSignal === 'function';
 }
