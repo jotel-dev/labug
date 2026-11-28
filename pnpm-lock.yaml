@@ -236,6 +236,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@labug/api':
+        specifier: workspace:*
+        version: link:../api
       '@labug/core':
         specifier: workspace:*
         version: link:../../packages/core
