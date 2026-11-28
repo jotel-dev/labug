@@ -83,8 +83,17 @@ export default async function Home({
             </div>
             <p className="mt-5 max-w-lg text-xs leading-6 text-muted-foreground">
               For authorized web applications, starting with Stellar apps.
-              Engine and chain integration are pending; the walkthrough is
-              explicitly simulated.
+              Soroban registry deployed on Stellar Testnet:{' '}
+              <a
+                className="font-mono text-primary underline-offset-4 hover:underline"
+                href="https://lab.stellar.org/r/testnet/contract/CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ
+              </a>{' '}
+              (agent registration returned Unauthorized; full attestation and
+              remote backend remain pending).
             </p>
           </section>
           <ProductPreview />
