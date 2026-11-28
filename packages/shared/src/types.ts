@@ -27,6 +27,7 @@ export type FixJob = z.infer<typeof schemas.FixJobSchema>;
 export type ScanEventsResponse = z.infer<
   typeof schemas.ScanEventsResponseSchema
 >;
+export type ScanListResponse = z.infer<typeof schemas.ScanListResponseSchema>;
 export type BugListResponse = z.infer<typeof schemas.BugListResponseSchema>;
 export type ProofBundle = z.infer<typeof schemas.ProofBundleSchema>;
 export type ApiError = z.infer<typeof schemas.ApiErrorSchema>;

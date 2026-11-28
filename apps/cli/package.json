@@ -1,6 +1,29 @@
 {
   "name": "@labug/cli",
   "version": "0.1.0",
+  "description": "Labug — Find it. Fix it. Prove it. CLI for authorized scans, isolated fixes, and Stellar proof verification.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jotel-dev/labug.git",
+    "directory": "apps/cli"
+  },
+  "keywords": [
+    "labug",
+    "stellar",
+    "soroban",
+    "testing",
+    "security",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "private": true,
   "type": "module",
   "bin": {
