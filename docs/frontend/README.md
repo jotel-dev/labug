@@ -1,5 +1,7 @@
 # Member 1 — Frontend development
 
+Current integration: **F4-B** reconciles main and the approved free-provider update into `feat/frontend`, preserving all previous work. Use [current startup/authentication](F4-LIVE-STARTUP.md), [execution handoff and blockers](F4-B-HANDOFF.md), [timed demo/Q&A](F4-DEMO-SCRIPT.md), and the [submission draft](SUBMISSION-README.md). Read-only browser requests now reach the actual Fastify API through an authenticated local server bridge; live scan/fix execution stays blocked pending verified isolation. Earlier F3/F4-A reports below are historical phase records, not current claims of missing API source.
+
 Labug's F3 frontend runs on `feat/frontend`, building on the verified F2 history. Member 1 owns `apps/web`, `apps/demo`, `tests/browser` and `docs/frontend`. Member 2 owns Stellar/contract work; Member 3 owns the engine/API/CLI/sandbox. Root configuration and shared wire interfaces remain team-lead owned. F3 changes no teammate implementation, shared schema, dependency, demo source or immutable reproduction test.
 
 F4-A completes configurable, cancellable HTTP consumption and cursor-event readiness while preserving the F3 UI. See [current team/dependency readiness](F4-A-READINESS.md), [actual environment settings and commands](F4-A-ENVIRONMENT.md) and [zero-budget deployment assessment](F4-A-DEPLOYMENT.md). API mode is a real HTTP boundary, not a claim of an implemented engine; missing services remain unavailable. Fixture mode never becomes a fallback for a failed API request.

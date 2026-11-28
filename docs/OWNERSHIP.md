@@ -1,6 +1,6 @@
 # Directory ownership
 
-The human authorized the team lead's B0 bootstrap scope. Scaffolding is not implementation of another member's features. Coordinate any cross-owner modification explicitly; roles and current scope are not inferred from a branch name alone.
+The human authorized the team lead's B0 bootstrap scope and subsequently the F4-B non-destructive reconciliation of main and the verified free-provider update into `feat/frontend`. Ownership remains unchanged. The state descriptions in the table below are historical bootstrap snapshots; current implemented components and handoffs are recorded in [F4-B](frontend/F4-B-HANDOFF.md). Coordinate any cross-owner implementation modification explicitly; roles and scope are not inferred from a branch name alone.
 
 | Path                                                                  | Owner     | State and responsibility                                                                                                                               |
 | --------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

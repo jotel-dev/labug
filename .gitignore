@@ -18,6 +18,8 @@ Thumbs.db
 playwright-report/
 test-results/
 .labug/
+.labug-artifacts/
+.labug-data/
 evidence/
 private-evidence/
 # Existing local F1 worktree; never a monorepo package or an integration copy.
