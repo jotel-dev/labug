@@ -1,5 +1,7 @@
 # Member 1 — Frontend development
 
+**F4-B accepted; frontend feature development is frozen.** See the [current dependency status](DEPENDENCY-STATUS.md): Member 3's genuine Groq inference is verified; Docker/browser isolation, Stellar handoff and complete production pipeline verification remain pending. Existing implementation, tests and evidence are preserved; the phase reports below retain their historical observations.
+
 Current integration: **F4-B** reconciles main and the approved free-provider update into `feat/frontend`, preserving all previous work. Use [current startup/authentication](F4-LIVE-STARTUP.md), [execution handoff and blockers](F4-B-HANDOFF.md), [timed demo/Q&A](F4-DEMO-SCRIPT.md), and the [submission draft](SUBMISSION-README.md). Read-only browser requests now reach the actual Fastify API through an authenticated local server bridge; live scan/fix execution stays blocked pending verified isolation. Earlier F3/F4-A reports below are historical phase records, not current claims of missing API source.
 
 Labug's F3 frontend runs on `feat/frontend`, building on the verified F2 history. Member 1 owns `apps/web`, `apps/demo`, `tests/browser` and `docs/frontend`. Member 2 owns Stellar/contract work; Member 3 owns the engine/API/CLI/sandbox. Root configuration and shared wire interfaces remain team-lead owned. F3 changes no teammate implementation, shared schema, dependency, demo source or immutable reproduction test.

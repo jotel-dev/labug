@@ -1,5 +1,7 @@
 # F4-B live integration and submission handoff
 
+**Accepted and frozen:** implementation baseline `09d8bdc4ef3d12b60b805d95e19f4ef1118d273b`. The [current dependency status](DEPENDENCY-STATUS.md) records the subsequently confirmed Groq inference and the remaining isolation/Stellar handoffs. This report and its original test results remain preserved as a phase-time record; inference success does not establish a complete production pipeline.
+
 Member 1 / frontend and technical lead. Date: 2026-11-28 WAT (UTC+1). Input frontend: `54b70a0ca013a774a1114fe796db7e54f8952481`. This phase continues the supplied F4 priority update and subsequent explicit approval to merge the free-provider commit. It prioritizes actual backend integration and preserves the completed UI. No branch was merged into main by this session, no deployment or Stellar operation was performed, and no paid inference was used. The lead-owned `.gitignore` now excludes the actual engine default private `.labug-artifacts/` and `.labug-data/` directories; `git check-ignore` confirmed both while shared fixtures remain tracked.
 
 ## Actual repository reconciliation
