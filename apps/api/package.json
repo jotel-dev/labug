@@ -3,6 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src tests --max-warnings 0",
+    "test": "node --test tests/*.test.mjs",
+    "start": "node dist/main.js"
+  },
   "dependencies": {
     "@fastify/cors": "11.4.3",
     "@labug/core": "workspace:*",
