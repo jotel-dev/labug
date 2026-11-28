@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile --ignore-scripts",
+  "buildCommand": "pnpm --filter @labug/shared build && pnpm --filter @labug/web build",
+  "outputDirectory": "apps/web/.next",
+  "env": {
+    "LABUG_WEB_MODE": "fixture"
+  }
+}

@@ -15,6 +15,12 @@ export function Navigation({ source = 'api' }: { source?: SourceMode }) {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const paymentLabHref =
+    process.env['NEXT_PUBLIC_DEMO_URL'] ??
+    (source === 'fixture'
+      ? '/dashboard?mode=fixture'
+      : 'http://127.0.0.1:3001');
+  const paymentLabExternal = paymentLabHref.startsWith('http');
   return (
     <header
       className="border-b bg-white"
@@ -55,15 +61,25 @@ export function Navigation({ source = 'api' }: { source?: SourceMode }) {
             </Link>
           ))}
         </nav>
-        <a
-          href="http://127.0.0.1:3001"
-          target="_blank"
-          rel="noreferrer"
-          className="ml-auto hidden min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary lg:flex"
-        >
-          Open payment lab
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </a>
+        {paymentLabExternal ? (
+          <a
+            href={paymentLabHref}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto hidden min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary lg:flex"
+          >
+            Open payment lab
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        ) : (
+          <Link
+            href={paymentLabHref}
+            className="ml-auto hidden min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary lg:flex"
+          >
+            Open payment lab
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        )}
         <Button
           ref={menuButton}
           variant="ghost"
@@ -94,12 +110,24 @@ export function Navigation({ source = 'api' }: { source?: SourceMode }) {
               {link.label}
             </Link>
           ))}
-          <a
-            className="block rounded-md px-3 py-3 text-sm"
-            href="http://127.0.0.1:3001"
-          >
-            Open payment lab
-          </a>
+          {paymentLabExternal ? (
+            <a
+              className="block rounded-md px-3 py-3 text-sm"
+              href={paymentLabHref}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open payment lab
+            </a>
+          ) : (
+            <Link
+              onClick={() => setOpen(false)}
+              className="block rounded-md px-3 py-3 text-sm hover:bg-muted"
+              href={paymentLabHref}
+            >
+              Open payment lab
+            </Link>
+          )}
         </nav>
       )}
     </header>

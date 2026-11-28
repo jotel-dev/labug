@@ -1,5 +1,7 @@
 # Member 1 — Frontend development
 
+The separately authorized [CLI/web workspace integration](CLI-WORKSPACE.md) is isolated on `feat/cli-dashboard-integration`. Installation guidance is being verified independently; persistent listing, client metadata and dashboard URL changes require Member 3's implementation or approval in [issue #7](https://github.com/jotel-dev/labug/issues/7). Execution gates and the accepted implementation history remain preserved.
+
 **F4-B accepted; frontend feature development is frozen.** See the [current dependency status](DEPENDENCY-STATUS.md): Member 3's genuine Groq inference is verified; Docker/browser isolation, Stellar handoff and complete production pipeline verification remain pending. Existing implementation, tests and evidence are preserved; the phase reports below retain their historical observations.
 
 Current integration: **F4-B** reconciles main and the approved free-provider update into `feat/frontend`, preserving all previous work. Use [current startup/authentication](F4-LIVE-STARTUP.md), [execution handoff and blockers](F4-B-HANDOFF.md), [timed demo/Q&A](F4-DEMO-SCRIPT.md), and the [submission draft](SUBMISSION-README.md). Read-only browser requests now reach the actual Fastify API through an authenticated local server bridge; live scan/fix execution stays blocked pending verified isolation. Earlier F3/F4-A reports below are historical phase records, not current claims of missing API source.
