@@ -8,7 +8,16 @@ The current adapter is an explicitly labelled local simulation, not Stellar test
 
 ## Baseline and introducing commits
 
-The baseline will be recorded after all available F1 checks pass. Subsequent fixture-only commits introduce each defect independently. The immutable reproduction suite is `tests/browser/reproductions/payment.spec.ts`. Preserve its byte content across all introducing commits. A final handoff records exact commit IDs and observed test results.
+The verified baseline is `7919529f2a9205585e5d51e4f732c6d0acc2ed86`. Subsequent fixture-only commits introduce each defect independently. The immutable reproduction suite is `tests/browser/reproductions/payment.spec.ts`. Its SHA-256 is `2743dc0e90a5e3178a2d65aec43ffe9a5f5543f6035e9b403affe8bb3bdec6f0`; its bytes are unchanged in every introducing commit. This is the test source digest, not an evidence manifest hash or blockchain receipt.
+
+| History point               | Exact commit                               | Observed verification                                                                                        |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Known-good baseline         | `7919529f2a9205585e5d51e4f732c6d0acc2ed86` | All 3 reproduction tests passed.                                                                             |
+| Outcome presentation defect | `e15a5d787800a32a9d9f9d7938bb93e6494c983d` | Focused reproduction failed: expected failed, received successful.                                           |
+| Form validation defect      | `459f889389332f8a03b97fa64cb90c2e7ef8928c` | Focused reproduction failed: no validation error; one invalid request submitted and rejected by the adapter. |
+| Duplicate submission defect | `67636538e38fdcef425237f74e8423174bb10499` | Full reproduction suite failed all 3 assertions; duplicate test observed 2 submissions instead of 1.         |
+
+Each introducing commit passed the demo's formatting, lint, full typecheck, production build and 4 adapter tests. At the final fixture commit, all 5 product/safety browser tests also passed. The deliberate reproduction failures are retained and are not marked skipped or expected-failure in the test source. See [the verified handoff](HANDOFF.md).
 
 1. Payment outcome presentation: submit more than the displayed fixture balance; an authoritative adapter rejection must be displayed as failed. The planted variant will incorrectly display success while preserving the rejection message. Current reproduction is simulated; genuine failed-testnet evidence is blocked.
 2. Form validation: zero/negative/non-decimal inputs must be rejected before adapter submission. The planted UI variant will allow invalid numeric values while the authoritative fixture adapter continues to reject them.

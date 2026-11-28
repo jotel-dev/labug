@@ -47,7 +47,7 @@ White primary background, neutral borders, Geist Sans for interface text and Gei
 
 ## Integration handoff
 
-See [the private fixture inventory](fixture-inventory.md) for the known-good baseline and introducing commits. **Do not mount or supply that inventory or browser reproduction tests to the runtime AI planner.** Member 3's planner receives only the authorized running target and neutral user-facing instructions, never the planted bug list. Source access, when needed for fixing, should be limited to `apps/demo` and the immutable reproduction artifact. The engine must enforce this boundary; this frontend phase does not claim to implement it.
+See [the private fixture inventory](fixture-inventory.md) for the known-good baseline and introducing commits. **Do not mount or supply that inventory or browser reproduction tests to the runtime AI planner.** Member 3's planner receives only the authorized running target and neutral user-facing instructions, never the planted bug list. Source access, when needed for fixing, should be limited to `apps/demo` and its own engine-generated immutable reproduction artifact; the prewritten regression oracle stays outside all planner inputs. The engine must enforce this boundary; this frontend phase does not claim to implement it.
 
 Member 2 should implement `PaymentAdapter` from `apps/demo/src/lib/payment.ts` using verified testnet helpers or propose a shared replacement through the lead. Return public account data and normalized outcomes only. Verify the testnet passphrase, Horizon account/balance, disposable account authorization, bounded amount and recipient allowlist before enabling submission. Keep secret keys in a signer outside the model/browser; do not add signing code to this client adapter. Derive transaction hashes from real submission results and verify actual outcomes with Horizon; never manufacture receipts. Current fixture results have no transaction-hash field.
 
@@ -59,5 +59,9 @@ Member 2 should implement `PaymentAdapter` from `apps/demo/src/lib/payment.ts` u
 - [Playwright managed web servers](https://playwright.dev/docs/test-webserver)
 
 Only the requested F1 phase is implemented. No merge or deployment is authorized.
+
+See [the verified F1 handoff](HANDOFF.md) for exact baseline and introducing commits, observed test outcomes and integration blockers. This handoff and the fixture inventory must stay outside the runtime AI planner's accessible files.
+
+The lead must consolidate app-local `pnpm-workspace.yaml` configuration and lockfiles into the agreed root workspace before parallel dependency changes. These local configurations allow F1 to run independently while the shared bootstrap is pending; they are not a replacement for the lead-owned workspace.
 
 Scripts never install implicitly (verifyDepsBeforeRun: false). The explicit frozen installation verifies the lockfile before checks. Install explicitly with the frozen lockfiles. TypeScript 6.0.3 and ES2024 declarations satisfy Next.js 16.4.6. Full dependency declaration checking stays enabled. Node types are pinned to 24.19.4.
