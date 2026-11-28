@@ -2,6 +2,10 @@
 
 Labug's F3 frontend runs on `feat/frontend`, building on the verified F2 history. Member 1 owns `apps/web`, `apps/demo`, `tests/browser` and `docs/frontend`. Member 2 owns Stellar/contract work; Member 3 owns the engine/API/CLI/sandbox. Root configuration and shared wire interfaces remain team-lead owned. F3 changes no teammate implementation, shared schema, dependency, demo source or immutable reproduction test.
 
+F4-A completes configurable, cancellable HTTP consumption and cursor-event readiness while preserving the F3 UI. See [current team/dependency readiness](F4-A-READINESS.md), [actual environment settings and commands](F4-A-ENVIRONMENT.md) and [zero-budget deployment assessment](F4-A-DEPLOYMENT.md). API mode is a real HTTP boundary, not a claim of an implemented engine; missing services remain unavailable. Fixture mode never becomes a fallback for a failed API request.
+
+The [F4-A handoff](F4-A-HANDOFF.md) records implementation, verification, commits, remaining blockers and the recommended F4-B scope.
+
 Read root `AGENTS.md`, architecture, ownership, API, evidence, security and integration documents before implementation. Interfaces are still `1.0.0-proposed.1`, pending Members 2/3 acceptance.
 
 ## Start locally
@@ -43,7 +47,7 @@ pnpm --filter @labug/demo start
 
 | Route               | Purpose                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| `/`                 | Landing page, interactive illustrative preview, workflow, trust limits, planned CLI.      |
+| `/`                 | Landing page, interactive illustrative preview, workflow, trust limits, CLI preview.      |
 | `/dashboard`        | API connection and history known to the current browser session.                          |
 | `/scans/new`        | Full shared request configuration and explicit authorization.                             |
 | `/scans/[scanId]`   | Shared cursor-event timeline, findings and recorded scan phase/state.                     |
@@ -53,7 +57,7 @@ pnpm --filter @labug/demo start
 | `/verify/[txHash]`  | Reported verification and independent checks of available manifest bytes.                 |
 | `/foundation`       | Source-owned design system reference.                                                     |
 
-Add `?mode=fixture` for an explicitly simulated data source. Mode persists through product links and never activates as an error fallback. API mode uses the documented same-origin `/api` routes. The API server and production routing are not implemented on this branch: absent services display unavailable states and disable real submission.
+Add `?mode=fixture` for an explicitly simulated data source. Mode persists through product links and never activates as an error fallback. API mode uses the documented `/api` routes with the configured base URL. The remote engine now implements those routes, but it is unmerged here and browser authentication/CORS and production pipeline wiring require agreement. Absent or incompatible services display errors and never activate fixtures; no backend credentials are exposed by this frontend.
 
 The seeded fixture scan is `scan_fixture_v1`; its confirmed report is `bug_fixture_v1`, and its suspected report is `bug_fixture_v1_suspected`. Obtain its actual canonical proof ID from the dashboard's **Fixture package** link. New fixture scans start queued and advance only through **Advance simulated step**. Reloading resets session records and review acknowledgements. The seeded proof's digest remains stable.
 

@@ -163,9 +163,10 @@ export default async function Home({
               One workflow. Your preferred interface.
             </h2>
             <p className="mt-3 max-w-lg text-sm leading-7 text-muted-foreground">
-              The planned CLI will use the same engine and evidence formats.
-              These command names are a preview: the CLI and npm package are not
-              implemented or verified as published.
+              CLI source is now available on the engine branch, using the shared
+              formats. These command names are a preview in this frontend
+              checkout; npm publication and genuine full-stack integration
+              remain unverified.
             </p>
             <a
               className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:underline"
@@ -178,7 +179,7 @@ export default async function Home({
             </a>
           </div>
           <CodeView
-            title="Planned CLI interface"
+            title="CLI command preview"
             text={'labug scan\nlabug fix\nlabug verify <tx-hash>'}
           />
         </section>
