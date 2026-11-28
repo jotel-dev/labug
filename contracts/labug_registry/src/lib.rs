@@ -1,8 +1,7 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol_short,
-    Address, BytesN, Env,
+    contract, contracterror, contractimpl, contracttype, symbol_short, Address, BytesN, Env,
 };
 
 #[contracterror]
@@ -106,11 +105,7 @@ impl LabugRegistry {
         env.storage().persistent().set(&record_key, &record);
 
         let stats_key = DataKey::Stats(agent.clone());
-        let current: u64 = env
-            .storage()
-            .persistent()
-            .get(&stats_key)
-            .unwrap_or(0);
+        let current: u64 = env.storage().persistent().get(&stats_key).unwrap_or(0);
         let next = current
             .checked_add(1)
             .ok_or(RegistryError::CounterOverflow)?;
@@ -122,9 +117,7 @@ impl LabugRegistry {
     }
 
     pub fn get_record(env: Env, record_id: BytesN<32>) -> Option<Record> {
-        env.storage()
-            .persistent()
-            .get(&DataKey::Record(record_id))
+        env.storage().persistent().get(&DataKey::Record(record_id))
     }
 
     pub fn verify(
