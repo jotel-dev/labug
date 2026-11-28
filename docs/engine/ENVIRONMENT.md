@@ -1,28 +1,44 @@
-# Labug Engine Environment Configuration
+# Labug Engine Environment Configuration (Zero-Budget Free-Tier AI)
 
-## AI Runtime Provider
+Labug uses a provider-independent AI inference architecture configured for **free-tier APIs** (`AI_ALLOW_PAID_MODELS=false` by default). Antigravity is our development tool and is not Labug's runtime AI provider.
 
-Labug uses **Anthropic Claude** (`@anthropic-ai/sdk`) as its live AI planner and repair proposal provider. Antigravity itself is the development tool and is not Labug's runtime AI provider.
+## Supported Free-Tier Providers
 
-- **Provider:** Anthropic Claude
-- **Environment variable:** `ANTHROPIC_API_KEY`
-- **Where set:** Trusted API/engine backend process only. Never expose to browsers, sandboxed workers, logs, or Git commits.
-- **Test provider:** Set `LABUG_AI_PROVIDER=deterministic-test` only for automated unit/integration tests and explicitly labelled deterministic runs.
+1. **Primary — Groq Cloud (`https://api.groq.com/openai/v1`)**
+   - Default model: `openai/gpt-oss-120b` (text-only, structured JSON outputs).
+   - Verified free-tier limits: `30 RPM`, `1,000 RPD`, `8,000 TPM`, `200,000 TPD`.
+   - Note: Because `openai/gpt-oss-120b` is text-only and capped at `8,000 TPM`, Labug sends compact sanitized DOM/accessibility summaries (never screenshots or full repositories).
+2. **Secondary Fallback — Google Gemini API (`https://generativelanguage.googleapis.com/v1beta`)**
+   - Default model: `gemini-2.5-flash-lite` (supports structured JSON outputs + optional multimodal screenshots on free tier).
+   - Privacy notice: Google AI Studio free-tier inputs may be used by Google to improve products. Use only public or explicitly approved demo repositories during hackathon testing.
+3. **Optional Backup — OpenRouter (`https://openrouter.ai/api/v1`)**
+   - Default model: `openrouter/free` (automatically routes only to free models supporting structured JSON; any custom model must end with `:free` when `AI_ALLOW_PAID_MODELS=false`).
+   - Verified free-tier limits: `20 RPM`, `50 RPD` (`1,000 RPD` if account has >= \$10 lifetime credit).
+4. **Optional Local Development — Ollama**
+   - `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://127.0.0.1:11434`, `OLLAMA_MODEL=qwen2.5-coder:7b`.
 
-## Engine Configuration Variables
+## Environment Variables
 
-| Variable                     | Default                    | Description                                                                |
-| ---------------------------- | -------------------------- | -------------------------------------------------------------------------- |
-| `LABUG_AGENT_ID`             | `labug-engine`             | Identifier recorded in evidence manifests                                  |
-| `LABUG_BUILD_COMMIT`         | `000...000` (40 hex)       | Git commit of the running engine build                                     |
-| `LABUG_ALLOWED_ORIGINS`      | `""`                       | Comma-separated server-authorized target origins                           |
-| `LABUG_ALLOW_LOCAL_DEMO`     | `false`                    | Explicitly enables the single local demo exception `http://127.0.0.1:3001` |
-| `LABUG_MAX_CONCURRENT_SCANS` | `2`                        | Maximum concurrent scan jobs (`1..16`)                                     |
-| `LABUG_ARTIFACT_DIR`         | `.labug-artifacts`         | Content-addressed artifact root directory                                  |
-| `LABUG_SANDBOX_MODE`         | `disabled`                 | `docker` or `disabled` (untrusted execution blocked when `disabled`)       |
-| `LABUG_RUNNER_IMAGE`         | `labug-runner:24.15.0-v1`  | Pinned container image for isolated execution                              |
-| `LABUG_AI_PROVIDER`          | `anthropic`                | `anthropic` or `deterministic-test`                                        |
-| `LABUG_ANTHROPIC_MODEL`      | `claude-sonnet-4-20250514` | Claude model identifier                                                    |
-| `LABUG_MAX_ACTIONS`          | `50`                       | Default exploration step budget (`1..200`)                                 |
-| `LABUG_COMMAND_TIMEOUT_MS`   | `30000`                    | Per-command timeout in sandbox (`1000..120000`)                            |
-| `LABUG_MAX_EVIDENCE_BYTES`   | `52428800`                 | Aggregate artifact size cap                                                |
+| Variable                   | Default                  | Description                                                       |
+| -------------------------- | ------------------------ | ----------------------------------------------------------------- |
+| `AI_PROVIDER`              | `groq`                   | `groq`, `gemini`, `openrouter`, `ollama`, or `deterministic-test` |
+| `AI_MODEL`                 | `openai/gpt-oss-120b`    | Model ID for the selected primary provider                        |
+| `GROQ_API_KEY`             | unset                    | Trusted backend credential for Groq Cloud                         |
+| `GEMINI_API_KEY`           | unset                    | Trusted backend credential for Google Gemini API                  |
+| `GEMINI_MODEL`             | `gemini-2.5-flash-lite`  | Free-tier Gemini model used as primary or fallback                |
+| `OPENROUTER_API_KEY`       | unset                    | Trusted backend credential for OpenRouter                         |
+| `OPENROUTER_MODEL`         | `openrouter/free`        | Must be `openrouter/free` or end with `:free`                     |
+| `OLLAMA_BASE_URL`          | `http://127.0.0.1:11434` | Local Ollama endpoint                                             |
+| `OLLAMA_MODEL`             | `qwen2.5-coder:7b`       | Local Ollama model                                                |
+| `AI_FALLBACK_ENABLED`      | `true`                   | Enable bounded fallback across approved free providers            |
+| `AI_MAX_REQUESTS_PER_SCAN` | `20`                     | Hard per-scan inference request budget                            |
+| `AI_MAX_RETRIES`           | `2`                      | Bounded retry count respecting `Retry-After`                      |
+| `AI_ALLOW_PAID_MODELS`     | `false`                  | Reject paid-only models and paid providers                        |
+| `AI_REQUEST_TIMEOUT_MS`    | `20000`                  | Per-request timeout in milliseconds                               |
+| `LABUG_AGENT_ID`           | `labug-engine`           | Agent identifier recorded in evidence manifests                   |
+| `LABUG_BUILD_COMMIT`       | `000...000`              | 40-hex Git commit of the engine build                             |
+| `LABUG_ALLOWED_ORIGINS`    | `""`                     | Comma-separated server-authorized target origins                  |
+| `LABUG_ALLOW_LOCAL_DEMO`   | `false`                  | Enables exact `http://127.0.0.1:3001` demo exception              |
+| `LABUG_SANDBOX_MODE`       | `disabled`               | `docker` or `disabled`                                            |
+
+See `docs/engine/env.example` for a copyable template. Never commit real keys.
