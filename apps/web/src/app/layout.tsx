@@ -2,12 +2,20 @@ import type { Metadata } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
+import { ProductProvider } from '@/components/product-context';
+import { fixtureAssets } from '@/lib/fixture-assets.server';
+import { OriginSchema } from '@labug/shared/v1';
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    OriginSchema.parse(
+      process.env['LABUG_WEB_ORIGIN'] ?? 'http://127.0.0.1:3000',
+    ),
+  ),
   title: 'Labug — Find it. Fix it. Prove it.',
   description:
     'Independent testing. Reproducible evidence. Human-reviewed fixes.',
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -18,7 +26,9 @@ export default function RootLayout({
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        {children}
+        <ProductProvider assets={await fixtureAssets()}>
+          {children}
+        </ProductProvider>
       </body>
     </html>
   );

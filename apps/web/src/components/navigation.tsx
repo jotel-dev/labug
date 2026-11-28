@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { Wordmark } from '@/components/brand';
+import { sourceHref, type SourceMode } from '@/lib/product-services';
 import { Button } from '@/components/ui/button';
 const links = [
-  { href: '/', label: 'Workspace' },
+  { href: '/dashboard', label: 'Workspace' },
   { href: '/foundation', label: 'Design system' },
 ];
-export function Navigation() {
+export function Navigation({ source = 'api' }: { source?: SourceMode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   return (
@@ -32,7 +33,7 @@ export function Navigation() {
           {links.map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={sourceHref(link.href, source)}
               aria-current={pathname === link.href ? 'page' : undefined}
               className={
                 pathname === link.href
@@ -75,7 +76,7 @@ export function Navigation() {
             <Link
               onClick={() => setOpen(false)}
               key={link.href}
-              href={link.href}
+              href={sourceHref(link.href, source)}
               aria-current={pathname === link.href ? 'page' : undefined}
               className="block rounded-md px-3 py-3 text-sm hover:bg-muted"
             >

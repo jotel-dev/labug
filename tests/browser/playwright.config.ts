@@ -11,7 +11,12 @@ const server = (app: string, port: number) => ({
 });
 export default defineConfig({
   testDir: '.',
-  testMatch: ['foundation.spec.ts', 'safety.spec.ts', 'brand.spec.ts'],
+  testMatch: [
+    'foundation.spec.ts',
+    'safety.spec.ts',
+    'brand.spec.ts',
+    'product.spec.ts',
+  ],
   fullyParallel: false,
   workers: 1,
   retries: 0,

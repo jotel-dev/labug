@@ -1,10 +1,15 @@
-import { Navigation } from '@/components/navigation';
+import { ProductShell } from '@/components/product-shell';
+import { sourceMode } from '@/lib/product-services';
 import { ScanDraft } from '@/components/scan-draft';
-export default function NewScan() {
+export default async function NewScan({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const source = sourceMode((await searchParams).mode);
   return (
-    <>
-      <Navigation />
-      <main id="main" className="mx-auto max-w-2xl px-6 py-16">
+    <ProductShell source={source}>
+      <div className="max-w-3xl">
         <p className="text-xs font-medium uppercase tracking-widest text-primary">
           Permission first
         </p>
@@ -13,10 +18,11 @@ export default function NewScan() {
         </h1>
         <p className="mt-4 leading-7 text-muted-foreground">
           Confirm your scope before any browser session starts. This foundation
-          does not submit scans or contact your target.
+          validates scope and configuration. The server remains responsible for
+          authorization and network safety.
         </p>
-        <ScanDraft />
-      </main>
-    </>
+        <ScanDraft source={source} />
+      </div>
+    </ProductShell>
   );
 }
