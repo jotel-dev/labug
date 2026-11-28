@@ -1,12 +1,11 @@
 import {
-  AnthropicAiProvider,
   ArtifactStore,
   AutonomousBugExplorer,
-  DeterministicTestAiProvider,
+  createConfiguredAiProvider,
   DisabledExecutionSandbox,
   DockerExecutionSandbox,
   PlaywrightBrowserRunner,
-  resolveAnthropicApiKey,
+  resolveAiCredentials,
 } from '@labug/core';
 import { loadApiConfig } from './config.js';
 import { buildApiServer } from './server.js';
@@ -17,13 +16,7 @@ export async function startApiServer(): Promise<void> {
   const store = new LabugSqliteStore(config.databasePath);
   const artifacts = new ArtifactStore(config.engine.artifactRootDir);
   const browser = new PlaywrightBrowserRunner();
-  const ai =
-    config.engine.aiProvider === 'deterministic-test'
-      ? new DeterministicTestAiProvider()
-      : new AnthropicAiProvider(
-          resolveAnthropicApiKey(),
-          config.engine.anthropicModel,
-        );
+  const ai = createConfiguredAiProvider(config.engine, resolveAiCredentials());
   const sandbox =
     config.engine.sandboxMode === 'docker'
       ? new DockerExecutionSandbox(config.engine.dockerImage)
