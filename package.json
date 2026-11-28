@@ -20,9 +20,10 @@
     "test:browser": "node scripts/check-components.mjs browser",
     "test:integration": "node scripts/check-components.mjs integration",
     "test:contracts": "node scripts/check-components.mjs contracts",
-    "contracts:check": "node scripts/check-contracts.mjs",
+    "contracts:check": "pnpm test:contracts",
+    "capabilities": "node scripts/check-components.mjs inventory",
     "check:components": "node scripts/check-components.mjs all",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:unit && pnpm check:components"
+    "check": "pnpm capabilities && pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:unit && pnpm check:components"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
