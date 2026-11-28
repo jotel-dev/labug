@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUpRight,
@@ -30,7 +30,6 @@ export function PaymentForm() {
   const [submissions, setSubmissions] = useState(0);
   const [result, setResult] = useState<PaymentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const inFlight = useRef(false);
   useEffect(() => {
     let active = true;
     void adapter.loadAccount().then((value) => {
@@ -42,11 +41,10 @@ export function PaymentForm() {
   }, [adapter]);
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!authorized || !account || inFlight.current) return;
+    if (!authorized || !account) return;
     const validation = validateForm({ recipient, amount });
     setError(validation);
     if (validation) return;
-    inFlight.current = true;
     setPending((n) => n + 1);
     setResult(null);
     setSubmissions((n) => n + 1);
@@ -57,7 +55,6 @@ export function PaymentForm() {
         'The adapter did not return a result. No successful payment can be asserted.',
       );
     } finally {
-      inFlight.current = false;
       setPending((n) => n - 1);
     }
   }
@@ -167,7 +164,7 @@ export function PaymentForm() {
           )}
           <button
             type="submit"
-            disabled={!authorized || !account || pending > 0}
+            disabled={!authorized || !account}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending > 0 ? (
