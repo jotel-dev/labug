@@ -15,7 +15,8 @@
     "lint": "eslint src tests --max-warnings 0",
     "test": "node --test tests/*.test.mjs",
     "smoke:ai": "node dist/smoke.js ai",
-    "smoke:sandbox": "node dist/smoke.js sandbox"
+    "smoke:sandbox": "node dist/smoke.js sandbox",
+    "remote:verify": "node dist/remote-report.js"
   },
   "dependencies": {
     "@labug/shared": "workspace:*",
