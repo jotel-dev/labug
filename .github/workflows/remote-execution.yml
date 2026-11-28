@@ -1,0 +1,118 @@
+name: Remote Isolated Execution
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_authorized:
+        description: Confirm explicit authorization to execute isolated Labug verification on GitHub-hosted Ubuntu runners
+        required: true
+        type: boolean
+        default: false
+      execution_mode:
+        description: Remote verification scope
+        required: true
+        type: choice
+        default: sandbox-verify
+        options:
+          - sandbox-verify
+          - sandbox-and-ai-smoke
+      target_url:
+        description: Exact authorized target origin when a demo target is present in the workspace
+        required: false
+        type: string
+        default: http://127.0.0.1:3001
+  pull_request:
+    paths:
+      - .github/workflows/remote-execution.yml
+      - infra/**
+      - packages/core/src/sandbox.ts
+      - packages/core/src/smoke.ts
+      - packages/core/src/remote-report.ts
+      - packages/core/tests/remote-execution.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  remote-verify:
+    name: Remote Docker Sandbox Verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.confirm_authorized == true
+
+    steps:
+      - name: Checkout repository without persisted credentials
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@9fd676a19091d4595eefd76e4bd31c97133911f1 # v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v4.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies and build workspace
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+
+      - name: Build hardened Labug runner container image
+        run: |
+          docker build -f infra/Dockerfile.runner -t labug-runner:24.15.0-v1 infra
+
+      - name: Verify Docker sandbox smoke test (no secrets in container env)
+        run: |
+          pnpm --filter @labug/core smoke:sandbox
+          node packages/core/dist/remote-report.js .labug/remote-execution/summary.json
+
+      - name: Optional host-side AI inference smoke test (never passed into containers)
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          inputs.execution_mode == 'sandbox-and-ai-smoke'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LABUG_AI_PRIMARY_PROVIDER: groq
+        run: |
+          if [ -z "${GROQ_API_KEY:-}" ]; then
+            echo "GROQ_API_KEY Actions secret is not configured; skipping smoke:ai."
+            exit 0
+          fi
+          pnpm --filter @labug/core smoke:ai
+
+      - name: Record workspace target availability in redacted report
+        env:
+          REQUESTED_TARGET_URL: ${{ inputs.target_url || 'http://127.0.0.1:3001' }}
+          EXECUTION_MODE: ${{ inputs.execution_mode || 'sandbox-verify' }}
+          WORKFLOW_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = ".labug/remote-execution/summary.json";
+            const summary = JSON.parse(fs.readFileSync(path, "utf8"));
+            summary.demoAppPresentInBranch = fs.existsSync("apps/demo/package.json");
+            summary.requestedTargetUrl = process.env.REQUESTED_TARGET_URL;
+            summary.executionMode = process.env.EXECUTION_MODE;
+            summary.eventName = process.env.WORKFLOW_EVENT_NAME;
+            fs.writeFileSync(path, JSON.stringify(summary, null, 2) + "\n", "utf8");
+          '
+
+      - name: Upload sanitized remote execution artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: labug-remote-execution-${{ github.run_id }}
+          path: .labug/remote-execution/
+          retention-days: 7
+          if-no-files-found: warn
