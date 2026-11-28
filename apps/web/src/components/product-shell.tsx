@@ -47,6 +47,14 @@ export function ProductShell({
               <FileCheck2 className="size-4" aria-hidden="true" />
               Verify evidence
             </Link>
+            {source === 'api' && (
+              <a
+                className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm hover:bg-accent"
+                href="/connect"
+              >
+                Connect local backend
+              </a>
+            )}
             <a
               className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent"
               href="https://github.com/jotel-dev/labug"

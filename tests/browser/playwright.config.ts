@@ -20,6 +20,7 @@ export default defineConfig({
     'verification.spec.ts',
     'experience.spec.ts',
     'live-adapter.spec.ts',
+    'backend-bridge.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
