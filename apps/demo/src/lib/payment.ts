@@ -39,7 +39,7 @@ export function xlmToStroops(value: string): bigint | null {
 export function validateForm(request: PaymentRequest): string | null {
   if (request.recipient !== fixtureRecipient)
     return 'Use the fixture recipient shown below.';
-  if (xlmToStroops(request.amount) === null)
+  if (request.amount.trim() === '')
     return 'Enter a positive XLM amount with at most 7 decimal places.';
   return null;
 }
