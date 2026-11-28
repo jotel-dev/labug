@@ -4,6 +4,7 @@ import {
   createConfiguredAiProvider,
   DisabledExecutionSandbox,
   DockerExecutionSandbox,
+  loadServerDotEnv,
   PlaywrightBrowserRunner,
   resolveAiCredentials,
 } from '@labug/core';
@@ -12,6 +13,7 @@ import { buildApiServer } from './server.js';
 import { LabugSqliteStore } from './store.js';
 
 export async function startApiServer(): Promise<void> {
+  loadServerDotEnv();
   const config = loadApiConfig();
   const store = new LabugSqliteStore(config.databasePath);
   const artifacts = new ArtifactStore(config.engine.artifactRootDir);
@@ -44,9 +46,23 @@ export async function startApiServer(): Promise<void> {
   process.once('SIGINT', () => void shutdown());
   process.once('SIGTERM', () => void shutdown());
 
+  const browserReady = await browser.isAvailable();
+  const sandboxReady = await sandbox.isAvailable();
+
   await server.listen({ host: config.host, port: config.port });
   console.log(
-    `Labug API listening on http://${config.host}:${String(config.port)}`,
+    JSON.stringify({
+      service: 'labug-api',
+      url: `http://${config.host}:${String(config.port)}`,
+      aiProvider: ai.id,
+      aiModel: ai.model,
+      aiAvailable: ai.isAvailable(),
+      browserAvailable: browserReady,
+      sandboxKind: sandbox.kind,
+      sandboxAvailable: sandboxReady,
+      stellarAvailable: false,
+      localDemoAllowed: config.engine.allowLocalDemoOrigin,
+    }),
   );
 }
 
