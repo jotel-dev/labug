@@ -1,0 +1,40 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+catalog:
+  '@eslint/js': 9.39.1
+  '@types/node': 24.19.4
+  eslint: 9.39.1
+  prettier: 3.7.4
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  zod: 4.1.13
+  next: 16.4.6
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  '@tailwindcss/postcss': 4.3.5
+  postcss: 8.5.34
+  geist: 1.9.2
+  lucide-react: 1.82.0
+  '@radix-ui/react-slot': 1.5.0
+  class-variance-authority: 0.7.1
+  clsx: 2.1.1
+  tailwind-merge: 3.7.1
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0
+  eslint-config-next: 16.4.6
+  '@playwright/test': 1.65.1
+  '@stellar/stellar-sdk': 17.4.0
+
+engineStrict: true
+strictPeerDependencies: true
+saveExact: true
+ignoreScripts: true
+verifyDepsBeforeRun: false
+storeDir: .pnpm-store
+minimumReleaseAgeExclude:
+  - lucide-react@1.82.0
+  - postcss@8.5.34

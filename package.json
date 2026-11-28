@@ -1,0 +1,35 @@
+{
+  "name": "labug-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": "24.15.0",
+    "pnpm": "12.16.1"
+  },
+  "scripts": {
+    "dev": "node scripts/check-components.mjs dev",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "lint": "eslint scripts eslint.config.mjs --max-warnings 0 && pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm test:unit",
+    "test:unit": "node --test scripts/*.test.mjs && pnpm --filter=!@labug/browser-tests --filter=!@labug/integration-tests -r --if-present test",
+    "test:browser": "node scripts/check-components.mjs browser",
+    "test:integration": "node scripts/check-components.mjs integration",
+    "test:contracts": "node scripts/check-components.mjs contracts",
+    "contracts:check": "node scripts/check-contracts.mjs",
+    "check:components": "node scripts/check-components.mjs all",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:unit && pnpm check:components"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
+  }
+}
