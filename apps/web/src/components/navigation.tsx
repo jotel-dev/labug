@@ -1,0 +1,97 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowUpRight, Bug, Menu, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+const links = [
+  { href: '/', label: 'Workspace' },
+  { href: '/foundation', label: 'Design system' },
+];
+export function Navigation() {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  return (
+    <header className="border-b bg-white">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-8 px-6 lg:px-10">
+        <Link
+          href="/"
+          aria-label="Labug home"
+          className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
+        >
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-white">
+            <Bug size={20} aria-hidden="true" />
+          </span>
+          labug
+          <span className="ml-2 rounded border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wide text-muted-foreground">
+            TESTNET
+          </span>
+        </Link>
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-8 text-sm md:flex"
+        >
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
+              className={
+                pathname === link.href
+                  ? 'font-medium text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+        <a
+          href="http://127.0.0.1:3001"
+          target="_blank"
+          rel="noreferrer"
+          className="ml-auto hidden items-center gap-1 text-sm text-muted-foreground hover:text-primary md:flex"
+        >
+          Open payment lab
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="md:hidden"
+          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </Button>
+      </div>
+      {open && (
+        <nav
+          id="mobile-navigation"
+          aria-label="Mobile navigation"
+          className="space-y-1 border-t px-6 py-4 md:hidden"
+        >
+          {links.map((link) => (
+            <Link
+              onClick={() => setOpen(false)}
+              key={link.href}
+              href={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
+              className="block rounded-md px-3 py-3 text-sm hover:bg-muted"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <a
+            className="block rounded-md px-3 py-3 text-sm"
+            href="http://127.0.0.1:3001"
+          >
+            Open payment lab
+          </a>
+        </nav>
+      )}
+    </header>
+  );
+}

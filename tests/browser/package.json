@@ -1,0 +1,29 @@
+{
+  "name": "@labug/browser-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": "24.15.0",
+    "pnpm": "12.16.1"
+  },
+  "scripts": {
+    "test": "playwright test --config playwright.config.ts",
+    "test:repro": "playwright test --config playwright.repro.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier *.ts *.json *.mjs *.yaml reproductions --check",
+    "format": "prettier *.ts *.json *.mjs *.yaml reproductions --write",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3",
+    "eslint": "9.39.1",
+    "@eslint/js": "9.39.1",
+    "typescript-eslint": "8.74.0",
+    "prettier": "3.7.4"
+  }
+}
