@@ -45,3 +45,62 @@ fn initialization_registration_attestation_and_lookup() {
     assert_eq!(client.attest(&agent, &repo, &commit, &proof), proof);
     assert_eq!(client.agent_stats(&agent), 1);
 }
+
+#[test]
+fn rejects_unregistered_agent_conflicting_proof_and_mismatches() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let contract_id = env.register(LabugRegistry, ());
+    let client = LabugRegistryClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let registered_agent = Address::generate(&env);
+    let unknown_agent = Address::generate(&env);
+    client.constructor(&admin);
+    client.register_agent(&registered_agent);
+
+    let repo = bytes32(&env, 10);
+    let other_repo = bytes32(&env, 11);
+    let commit = bytes20(&env, 20);
+    let other_commit = bytes20(&env, 21);
+    let proof = bytes32(&env, 30);
+    let missing_proof = bytes32(&env, 31);
+
+    assert!(client
+        .try_attest(&unknown_agent, &repo, &commit, &proof)
+        .is_err());
+    assert_eq!(client.agent_stats(&unknown_agent), 0);
+
+    client.attest(&registered_agent, &repo, &commit, &proof);
+    assert!(client
+        .try_attest(&registered_agent, &other_repo, &commit, &proof)
+        .is_err());
+    assert_eq!(client.agent_stats(&registered_agent), 1);
+
+    assert!(!client.verify(&proof, &other_repo, &commit));
+    assert!(!client.verify(&proof, &repo, &other_commit));
+    assert!(!client.verify(&missing_proof, &repo, &commit));
+    assert!(client.get_record(&missing_proof).is_none());
+}
+
+#[test]
+#[should_panic(expected = "registry already initialized")]
+fn rejects_second_constructor_initialization() {
+    let env = Env::default();
+    let contract_id = env.register(LabugRegistry, ());
+    let client = LabugRegistryClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    client.constructor(&admin);
+    client.constructor(&admin);
+}
+
+#[test]
+fn rejects_unauthorized_agent_registration_without_auth() {
+    let env = Env::default();
+    let contract_id = env.register(LabugRegistry, ());
+    let client = LabugRegistryClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let agent = Address::generate(&env);
+    client.constructor(&admin);
+
+    assert!(client.try_register_agent(&agent).is_err());
+}

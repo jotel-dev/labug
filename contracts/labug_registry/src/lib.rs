@@ -1,6 +1,8 @@
 #![no_std]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, BytesN, Env};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, Address, BytesN, Env,
+};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -33,6 +35,18 @@ pub enum DataKey {
     Record(BytesN<32>),
 }
 
+#[contractevent(topics = ["agent"], data_format = "single-value")]
+pub struct AgentRegisteredEvent {
+    pub agent: Address,
+}
+
+#[contractevent(topics = ["attest"], data_format = "single-value")]
+pub struct AttestedEvent {
+    #[topic]
+    pub proof_hash: BytesN<32>,
+    pub record: Record,
+}
+
 #[contract]
 pub struct LabugRegistry;
 
@@ -57,6 +71,7 @@ impl LabugRegistry {
         let key = DataKey::Agent(agent.clone());
         if !env.storage().persistent().has(&key) {
             env.storage().persistent().set(&key, &true);
+            AgentRegisteredEvent { agent }.publish(&env);
         }
         Ok(())
     }
@@ -108,6 +123,11 @@ impl LabugRegistry {
             .ok_or(RegistryError::CounterOverflow)?;
         env.storage().persistent().set(&stats_key, &next);
 
+        AttestedEvent {
+            proof_hash: proof_hash.clone(),
+            record,
+        }
+        .publish(&env);
         Ok(proof_hash)
     }
 
