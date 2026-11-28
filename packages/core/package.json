@@ -1,9 +1,28 @@
 {
   "name": "@labug/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "pnpm --filter @labug/shared build && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src tests --max-warnings 0",
+    "test": "node --test tests/*.test.mjs"
+  },
   "dependencies": {
-    "@labug/shared": "workspace:*"
+    "@anthropic-ai/sdk": "1.14.0",
+    "@labug/shared": "workspace:*",
+    "playwright": "1.65.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

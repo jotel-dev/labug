@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "user": "65532:65532",
+  "readOnlyRootfs": true,
+  "capDrop": ["ALL"],
+  "securityOpts": ["no-new-privileges:true"],
+  "networkModeCode": "none",
+  "tmpfsMount": "/tmp:rw,noexec,nosuid,size=256m",
+  "limits": {
+    "cpus": "1.0",
+    "memoryMiB": 512,
+    "pidsLimit": 128,
+    "commandTimeoutMs": 30000,
+    "maxTmpfsMiB": 256
+  },
+  "forbiddenHostMounts": [
+    "/var/run/docker.sock",
+    "~/.ssh",
+    "~/.aws",
+    "~/.gnupg",
+    ".env"
+  ]
+}

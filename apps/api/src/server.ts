@@ -1,0 +1,704 @@
+import { randomUUID } from 'node:crypto';
+import cors from '@fastify/cors';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import {
+  ApiErrorSchema,
+  BugIdSchema,
+  BugListResponseSchema,
+  BugReportSchema,
+  canonicalize,
+  FixRequestSchema,
+  HealthResponseSchema,
+  ProofBundleSchema,
+  ScanEventsResponseSchema,
+  ScanIdSchema,
+  ScanRequestSchema,
+  SCHEMA_VERSION,
+  Sha256Schema,
+  type ApiError,
+  type BugReport,
+  type FixJob,
+  type ScanRequest,
+  type StellarRegistryReader,
+} from '@labug/shared/v1';
+import { hashManifest, sha256Hex } from '@labug/shared/node';
+import {
+  ArtifactStore,
+  authorizeScanRequest,
+  createFixId,
+  createScanId,
+  EngineError,
+  nowTimestamp,
+  redactSecrets,
+  verifyProofBundle,
+  type AiProvider,
+  type BrowserRunner,
+  type BugExplorer,
+  type ErrorCode,
+  type ExecutionSandbox,
+  type PatchEngine,
+} from '@labug/core';
+import type { ApiConfig } from './config.js';
+import type { LabugSqliteStore } from './store.js';
+
+const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+
+export interface ApiServerDependencies {
+  readonly config: ApiConfig;
+  readonly store: LabugSqliteStore;
+  readonly artifacts: ArtifactStore;
+  readonly ai: AiProvider;
+  readonly browser: BrowserRunner;
+  readonly sandbox: ExecutionSandbox;
+  readonly explorer?: BugExplorer;
+  readonly patchEngine?: PatchEngine;
+  readonly registryReader?: StellarRegistryReader;
+  readonly stellarReady?: boolean;
+  readonly authenticateToken?: (token: string) => string | null;
+}
+
+function mapErrorCodeToHttpStatus(code: ErrorCode): number {
+  switch (code) {
+    case 'INVALID_REQUEST':
+      return 400;
+    case 'UNAUTHENTICATED':
+      return 401;
+    case 'UNAUTHORIZED_TARGET':
+      return 403;
+    case 'NOT_FOUND':
+      return 404;
+    case 'STATE_CONFLICT':
+    case 'IDEMPOTENCY_CONFLICT':
+      return 409;
+    case 'RESOURCE_LIMIT':
+      return 429;
+    case 'UPSTREAM_FAILED':
+      return 502;
+    case 'COMPONENT_UNAVAILABLE':
+      return 503;
+    case 'TIMEOUT':
+      return 504;
+    case 'EXECUTION_FAILED':
+    case 'INTERNAL_ERROR':
+      return 500;
+  }
+}
+
+function sendApiError(
+  reply: FastifyReply,
+  requestId: string,
+  code: ErrorCode,
+  message: string,
+  options: {
+    readonly statusCode?: number;
+    readonly retryable?: boolean;
+    readonly details?: readonly {
+      readonly path: string;
+      readonly code: string;
+    }[];
+  } = {},
+): FastifyReply {
+  const safeRequestId =
+    requestId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80) || 'req';
+  const body: ApiError = ApiErrorSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
+    requestId: safeRequestId,
+    error: {
+      code,
+      message: redactSecrets(message).slice(0, 2000) || 'Request failed',
+      retryable: options.retryable ?? false,
+      details: [...(options.details ?? [])],
+    },
+  });
+  return reply
+    .code(options.statusCode ?? mapErrorCodeToHttpStatus(code))
+    .header('Cache-Control', 'no-store')
+    .send(body);
+}
+
+/** Build the Fastify v1 API server enforcing auth, idempotency, limits, and validated contracts. */
+export async function buildApiServer(
+  deps: ApiServerDependencies,
+): Promise<FastifyInstance> {
+  const app = Fastify({
+    bodyLimit: 65_536,
+    genReqId: () => `req_${randomUUID().replaceAll('-', '').slice(0, 24)}`,
+    logger: false,
+  });
+
+  await app.register(cors, {
+    origin: (origin, callback) => {
+      if (!origin || deps.config.corsOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(
+        new EngineError('UNAUTHORIZED_TARGET', 'Origin not allowed'),
+        false,
+      );
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  });
+
+  const activeScans = new Set<string>();
+  const abortControllers = new Map<string, AbortController>();
+
+  const authenticate = (authHeader: string | undefined): string => {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new EngineError('UNAUTHENTICATED', 'Missing bearer token');
+    }
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token) {
+      throw new EngineError('UNAUTHENTICATED', 'Empty bearer token');
+    }
+    const resolved = deps.authenticateToken
+      ? deps.authenticateToken(token)
+      : (deps.config.authTokens[token] ?? null);
+    if (!resolved) {
+      throw new EngineError('UNAUTHENTICATED', 'Invalid authentication token');
+    }
+    return resolved;
+  };
+
+  const requireIdempotencyKey = (
+    rawHeader: string | string[] | undefined,
+  ): string => {
+    const key = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    if (!key || !IDEMPOTENCY_PATTERN.test(key)) {
+      throw new EngineError(
+        'INVALID_REQUEST',
+        'Valid Idempotency-Key header (1-128 safe ASCII characters) is required',
+      );
+    }
+    return key;
+  };
+
+  const startBackgroundScan = (
+    scanId: string,
+    actorId: string,
+    request: ScanRequest,
+  ): void => {
+    const controller = new AbortController();
+    activeScans.add(scanId);
+    abortControllers.set(scanId, controller);
+
+    queueMicrotask(async () => {
+      try {
+        deps.store.transitionScan(scanId, 'running');
+        if (!deps.explorer) {
+          throw new EngineError(
+            'COMPONENT_UNAVAILABLE',
+            'Autonomous explorer is not available',
+          );
+        }
+        deps.store.setScanPhase(scanId, 'exploration');
+        deps.store.appendLog(
+          scanId,
+          'info',
+          `Exploration started using ${deps.ai.kind} planner`,
+        );
+        const exploration = await deps.explorer.explore(
+          scanId,
+          request,
+          controller.signal,
+        );
+        for (const report of exploration.reports) {
+          deps.store.upsertBug(actorId, report);
+        }
+        for (const note of exploration.evidenceNotes) {
+          deps.store.appendLog(scanId, 'info', note);
+        }
+        if (controller.signal.aborted) {
+          deps.store.transitionScan(scanId, 'cancelled');
+        } else {
+          deps.store.transitionScan(scanId, 'completed');
+        }
+      } catch (caught: unknown) {
+        const detail =
+          caught instanceof EngineError
+            ? caught.toDetail()
+            : new EngineError(
+                'EXECUTION_FAILED',
+                redactSecrets(
+                  caught instanceof Error
+                    ? caught.message
+                    : 'Scan execution failed',
+                ),
+              ).toDetail();
+        try {
+          deps.store.transitionScan(scanId, 'failed', detail);
+        } catch {
+          // Scan may already be terminal.
+        }
+      } finally {
+        activeScans.delete(scanId);
+        abortControllers.delete(scanId);
+      }
+    });
+  };
+
+  const startBackgroundFix = (
+    fixJob: FixJob,
+    bug: BugReport,
+    scanRequest: ScanRequest,
+  ): void => {
+    queueMicrotask(async () => {
+      try {
+        deps.store.transitionFixJob(fixJob.id, 'running');
+        if (!deps.patchEngine) {
+          throw new EngineError(
+            'COMPONENT_UNAVAILABLE',
+            'Isolated patch runner is unavailable',
+          );
+        }
+        deps.store.setScanPhase(fixJob.scanId, 'patching');
+        const result = await deps.patchEngine.repair(
+          fixJob.scanId,
+          bug,
+          scanRequest,
+        );
+        if (!result) {
+          throw new EngineError(
+            'EXECUTION_FAILED',
+            'Patch generation produced no valid patch',
+          );
+        }
+        deps.store.transitionFixJob(fixJob.id, 'completed');
+      } catch (caught: unknown) {
+        const detail =
+          caught instanceof EngineError
+            ? caught.toDetail()
+            : new EngineError(
+                'EXECUTION_FAILED',
+                redactSecrets(
+                  caught instanceof Error ? caught.message : 'Fix failed',
+                ),
+              ).toDetail();
+        try {
+          deps.store.transitionFixJob(fixJob.id, 'failed', detail);
+        } catch {
+          // Ignore already terminal fix job.
+        }
+      }
+    });
+  };
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof EngineError) {
+      return sendApiError(reply, req.id, err.code, err.message, {
+        retryable: err.retryable,
+      });
+    }
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status === 413) {
+      return sendApiError(
+        reply,
+        req.id,
+        'RESOURCE_LIMIT',
+        'Payload exceeds limit',
+        {
+          statusCode: 413,
+        },
+      );
+    }
+    if (status === 400) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Malformed JSON request',
+        {
+          statusCode: 400,
+        },
+      );
+    }
+    return sendApiError(
+      reply,
+      req.id,
+      'INTERNAL_ERROR',
+      'Internal server error',
+      {
+        statusCode: 500,
+      },
+    );
+  });
+
+  app.get('/api/health', async (_req, reply) => {
+    const engineReady = deps.ai.isAvailable() && Boolean(deps.explorer);
+    const browserReady = await deps.browser.isAvailable();
+    const stellarReady = deps.stellarReady ?? Boolean(deps.registryReader);
+    const status =
+      engineReady && browserReady && stellarReady ? 'ok' : 'degraded';
+    const body = HealthResponseSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      status,
+      components: {
+        engine: engineReady ? 'ready' : 'unavailable',
+        browser: browserReady ? 'ready' : 'unavailable',
+        stellar: stellarReady ? 'ready' : 'unavailable',
+      },
+    });
+    return reply
+      .code(status === 'ok' ? 200 : 503)
+      .header('Cache-Control', 'no-store')
+      .send(body);
+  });
+
+  app.post('/api/scans', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const idempotencyKey = requireIdempotencyKey(
+      req.headers['idempotency-key'],
+    );
+
+    const parsed = ScanRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Invalid scan request',
+        {
+          details: parsed.error.issues.slice(0, 20).map((issue) => ({
+            path: issue.path.join('.') || 'body',
+            code: issue.code,
+          })),
+        },
+      );
+    }
+    const requestDigest = sha256Hex(
+      new TextEncoder().encode(canonicalize(parsed.data)),
+    );
+    const route = 'POST /api/scans';
+    const existing = deps.store.getIdempotency(actorId, route, idempotencyKey);
+    if (existing) {
+      if (existing.requestDigest !== requestDigest) {
+        return sendApiError(
+          reply,
+          req.id,
+          'IDEMPOTENCY_CONFLICT',
+          'Idempotency-Key reused with a different request payload',
+        );
+      }
+      const existingJob = JSON.parse(existing.responseJson) as { id: string };
+      return reply
+        .code(existing.statusCode)
+        .header('Location', `/api/scans/${existingJob.id}`)
+        .header('Cache-Control', 'no-store')
+        .send(existingJob);
+    }
+
+    if (!deps.explorer || !deps.ai.isAvailable()) {
+      return sendApiError(
+        reply,
+        req.id,
+        'COMPONENT_UNAVAILABLE',
+        'Scan engine or AI provider is not available',
+      );
+    }
+
+    if (activeScans.size >= deps.config.engine.maxConcurrentScans) {
+      return sendApiError(
+        reply,
+        req.id,
+        'RESOURCE_LIMIT',
+        'Maximum concurrent scan capacity reached',
+        { statusCode: 429, retryable: true },
+      );
+    }
+
+    const auth = await authorizeScanRequest(parsed.data, actorId, {
+      allowedOrigins: deps.config.engine.allowedOrigins,
+      allowLocalDemoOrigin: deps.config.engine.allowLocalDemoOrigin,
+    });
+    if (!auth.ok) {
+      return sendApiError(reply, req.id, auth.code, auth.message);
+    }
+
+    const scanId = createScanId();
+    const job = deps.store.createScanWithIdempotency({
+      job: {
+        schemaVersion: SCHEMA_VERSION,
+        id: scanId,
+        request: parsed.data,
+        status: 'queued',
+        createdAt: nowTimestamp(),
+        startedAt: null,
+        finishedAt: null,
+        error: null,
+        phase: 'authorization',
+        bugCount: 0,
+        confirmedBugCount: 0,
+      },
+      actorId,
+      route,
+      idempotencyKey,
+      requestDigest,
+    });
+
+    startBackgroundScan(scanId, actorId, parsed.data);
+
+    return reply
+      .code(202)
+      .header('Location', `/api/scans/${scanId}`)
+      .header('Cache-Control', 'no-store')
+      .send(job);
+  });
+
+  app.get('/api/scans/:scanId', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const params = req.params as { scanId?: string };
+    const idCheck = ScanIdSchema.safeParse(params.scanId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid scanId');
+    }
+    const scan = deps.store.getScan(idCheck.data, actorId);
+    if (!scan) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Scan not found');
+    }
+    return reply.code(200).header('Cache-Control', 'no-store').send(scan);
+  });
+
+  app.get('/api/scans/:scanId/events', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const params = req.params as { scanId?: string };
+    const query = req.query as { after?: string };
+    const idCheck = ScanIdSchema.safeParse(params.scanId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid scanId');
+    }
+    const afterRaw = query.after ?? '0';
+    if (!/^(0|[1-9][0-9]*)$/.test(afterRaw)) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Cursor after must be a non-negative integer',
+      );
+    }
+    const after = Number(afterRaw);
+    if (!Number.isSafeInteger(after)) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Invalid after cursor',
+      );
+    }
+    const page = deps.store.getEventsAfter(idCheck.data, actorId, after, 200);
+    const body = ScanEventsResponseSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      scanId: idCheck.data,
+      after,
+      items: page.items,
+      nextAfter: page.nextAfter,
+      terminal: page.terminal,
+    });
+    return reply.code(200).header('Cache-Control', 'no-store').send(body);
+  });
+
+  app.get('/api/scans/:scanId/bugs', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const params = req.params as { scanId?: string };
+    const idCheck = ScanIdSchema.safeParse(params.scanId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid scanId');
+    }
+    const scan = deps.store.getScan(idCheck.data, actorId);
+    if (!scan) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Scan not found');
+    }
+    const items = deps.store.listBugs(idCheck.data, actorId);
+    const body = BugListResponseSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      scanId: idCheck.data,
+      items,
+    });
+    return reply.code(200).header('Cache-Control', 'no-store').send(body);
+  });
+
+  app.get('/api/bugs/:bugId', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const params = req.params as { bugId?: string };
+    const idCheck = BugIdSchema.safeParse(params.bugId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid bugId');
+    }
+    const bug = deps.store.getBug(idCheck.data, actorId);
+    if (!bug) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Bug not found');
+    }
+    return reply
+      .code(200)
+      .header('Cache-Control', 'no-store')
+      .send(BugReportSchema.parse(bug));
+  });
+
+  app.post('/api/bugs/:bugId/fix', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const idempotencyKey = requireIdempotencyKey(
+      req.headers['idempotency-key'],
+    );
+    const params = req.params as { bugId?: string };
+    const idCheck = BugIdSchema.safeParse(params.bugId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid bugId');
+    }
+    const parsed = FixRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Invalid fix request',
+      );
+    }
+
+    const requestDigest = sha256Hex(
+      new TextEncoder().encode(canonicalize(parsed.data)),
+    );
+    const route = `POST /api/bugs/${idCheck.data}/fix`;
+    const existing = deps.store.getIdempotency(actorId, route, idempotencyKey);
+    if (existing) {
+      if (existing.requestDigest !== requestDigest) {
+        return sendApiError(
+          reply,
+          req.id,
+          'IDEMPOTENCY_CONFLICT',
+          'Idempotency-Key reused with a different fix request',
+        );
+      }
+      return reply
+        .code(existing.statusCode)
+        .header('Cache-Control', 'no-store')
+        .send(JSON.parse(existing.responseJson));
+    }
+
+    const bug = deps.store.getBug(idCheck.data, actorId);
+    if (!bug) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Bug not found');
+    }
+    if (bug.status !== 'confirmed') {
+      return sendApiError(
+        reply,
+        req.id,
+        'STATE_CONFLICT',
+        'Only confirmed bugs with baseline reproduction can be fixed',
+      );
+    }
+    const scan = deps.store.getScan(bug.scanId, actorId);
+    if (!scan) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Parent scan not found');
+    }
+    if (
+      parsed.data.baseCommit !== scan.request.repository.baseCommit ||
+      parsed.data.reproductionTestSha256 !== bug.reproduction.test.sha256
+    ) {
+      return sendApiError(
+        reply,
+        req.id,
+        'STATE_CONFLICT',
+        'Fix preconditions do not match stored commit or immutable reproduction digest',
+      );
+    }
+    if (!deps.patchEngine) {
+      return sendApiError(
+        reply,
+        req.id,
+        'COMPONENT_UNAVAILABLE',
+        'Patch engine is not available',
+      );
+    }
+
+    const fixId = createFixId();
+    const fixJob = deps.store.createFixJobWithIdempotency({
+      fixJob: {
+        schemaVersion: SCHEMA_VERSION,
+        id: fixId,
+        scanId: scan.id,
+        bugId: bug.id,
+        status: 'queued',
+        createdAt: nowTimestamp(),
+        startedAt: null,
+        finishedAt: null,
+        error: null,
+      },
+      actorId,
+      route,
+      idempotencyKey,
+      requestDigest,
+    });
+
+    startBackgroundFix(fixJob, bug, scan.request);
+
+    return reply.code(202).header('Cache-Control', 'no-store').send(fixJob);
+  });
+
+  app.get('/api/proofs/:proofId', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization);
+    const params = req.params as { proofId?: string };
+    const idCheck = Sha256Schema.safeParse(params.proofId);
+    if (!idCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid proofId');
+    }
+    const bundle = deps.store.getProof(idCheck.data, actorId);
+    if (!bundle) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Proof bundle not found');
+    }
+    const recomputed = hashManifest(bundle.manifest);
+    if (recomputed !== idCheck.data) {
+      return sendApiError(
+        reply,
+        req.id,
+        'EXECUTION_FAILED',
+        'Stored manifest hash failed recomputation check',
+        { statusCode: 500 },
+      );
+    }
+    return reply
+      .code(200)
+      .header('Cache-Control', 'no-store')
+      .send(ProofBundleSchema.parse(bundle));
+  });
+
+  app.get('/api/verify/:txHash', async (req, reply) => {
+    const params = req.params as { txHash?: string };
+    const txCheck = Sha256Schema.safeParse(params.txHash);
+    if (!txCheck.success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid txHash');
+    }
+    const bundle = deps.store.getProofByTxHash(txCheck.data);
+    if (!bundle) {
+      if (!deps.registryReader) {
+        return sendApiError(
+          reply,
+          req.id,
+          'COMPONENT_UNAVAILABLE',
+          'Stellar registry verification adapter is unavailable',
+        );
+      }
+      return sendApiError(
+        reply,
+        req.id,
+        'NOT_FOUND',
+        'No registered proof bundle found for transaction hash',
+      );
+    }
+    const result = await verifyProofBundle({
+      bundle,
+      artifacts: deps.artifacts,
+      ...(deps.registryReader ? { registryReader: deps.registryReader } : {}),
+    });
+    return reply.code(200).header('Cache-Control', 'no-store').send(result);
+  });
+
+  app.addHook('onClose', async () => {
+    for (const controller of abortControllers.values()) {
+      controller.abort();
+    }
+    abortControllers.clear();
+    deps.store.close();
+  });
+
+  return app;
+}
