@@ -17,22 +17,23 @@ import {
   SCHEMA_VERSION,
 } from '@labug/shared/v1';
 import {
-  AnthropicAiProvider,
+  authorizeScanRequest,
   buildDockerRunArgs,
+  createConfiguredAiProvider,
   DeterministicTestAiProvider,
   DisabledExecutionSandbox,
   EngineError,
+  GroqAiProvider,
   InMemoryScanEventStore,
   isPrivateOrReservedIp,
   loadEngineConfig,
   PlaywrightBrowserRunner,
   redactSecrets,
-  resolveAnthropicApiKey,
+  resolveAiCredentials,
   resolveSafeWorkspacePath,
   ScanOrchestrator,
   validateCommandArgs,
   validateNavigationTarget,
-  authorizeScanRequest,
 } from '../dist/index.js';
 
 function makeRequest(overrides = {}) {
@@ -66,28 +67,49 @@ function makeRequest(overrides = {}) {
   };
 }
 
-test('loadEngineConfig keeps ANTHROPIC_API_KEY out of config object', () => {
+test('loadEngineConfig loads free-tier AI variables and keeps API keys out of config', () => {
   const env = {
-    ANTHROPIC_API_KEY: 'sk-ant-secret-example-value',
+    AI_PROVIDER: 'groq',
+    AI_MODEL: 'openai/gpt-oss-120b',
+    GROQ_API_KEY: 'gsk_secret_example_token_1234',
+    GEMINI_API_KEY: 'AIzaSyFakeGeminiKeyExample123456',
+    GEMINI_MODEL: 'gemini-2.5-flash-lite',
+    OPENROUTER_API_KEY: 'sk-or-v1-secret-example-key',
+    OPENROUTER_MODEL: 'openrouter/free',
+    AI_FALLBACK_ENABLED: 'true',
+    AI_MAX_REQUESTS_PER_SCAN: '20',
+    AI_MAX_RETRIES: '2',
+    AI_ALLOW_PAID_MODELS: 'false',
     LABUG_ALLOWED_ORIGINS: 'https://staging.example.com',
     LABUG_ALLOW_LOCAL_DEMO: 'true',
-    LABUG_AI_PROVIDER: 'deterministic-test',
   };
   const config = loadEngineConfig(env);
-  assert.equal(config.allowLocalDemoOrigin, true);
-  assert.equal(config.aiProvider, 'deterministic-test');
-  assert.equal(JSON.stringify(config).includes('sk-ant-'), false);
-  assert.equal(resolveAnthropicApiKey(env), 'sk-ant-secret-example-value');
+  assert.equal(config.aiProvider, 'groq');
+  assert.equal(config.aiModel, 'openai/gpt-oss-120b');
+  assert.equal(config.aiMaxRequestsPerScan, 20);
+  assert.equal(config.aiAllowPaidModels, false);
+  const serialized = JSON.stringify(config);
+  assert.equal(serialized.includes('gsk_'), false);
+  assert.equal(serialized.includes('AIza'), false);
+  assert.equal(serialized.includes('sk-or-'), false);
+
+  const creds = resolveAiCredentials(env);
+  assert.equal(creds.groqApiKey, 'gsk_secret_example_token_1234');
+  assert.equal(creds.geminiApiKey, 'AIzaSyFakeGeminiKeyExample123456');
+  assert.equal(creds.openRouterApiKey, 'sk-or-v1-secret-example-key');
   assert.equal(
-    resolveAnthropicApiKey({ ANTHROPIC_API_KEY: '<set-only-in-api>' }),
+    resolveAiCredentials({ GROQ_API_KEY: '<set-in-env>' }).groqApiKey,
     null,
   );
 });
 
-test('redactSecrets strips Anthropic keys, Stellar seeds, Bearer tokens, and credentials', () => {
+test('redactSecrets strips Groq, Gemini, OpenRouter, Anthropic keys, Stellar seeds, and credentials', () => {
   const stellarSecret = 'S' + 'A'.repeat(55);
-  const raw = `key=sk-ant-api03-abcdef123456 Bearer tok_12345678 ${stellarSecret} https://alice:hunter2@example.com/path`;
+  const raw = `gsk_test12345678 AIzaSyTestKey1234567890 sk-or-v1-abc12345 sk-ant-api03-abcdef123456 Bearer tok_12345678 ${stellarSecret} https://alice:hunter2@example.com/path`;
   const redacted = redactSecrets(raw);
+  assert.equal(redacted.includes('gsk_test12345678'), false);
+  assert.equal(redacted.includes('AIzaSyTestKey'), false);
+  assert.equal(redacted.includes('sk-or-v1-'), false);
   assert.equal(redacted.includes('sk-ant-api03'), false);
   assert.equal(redacted.includes('tok_12345678'), false);
   assert.equal(redacted.includes(stellarSecret), false);
@@ -274,12 +296,15 @@ test('DisabledExecutionSandbox refuses untrusted execution and buildDockerRunArg
   );
 });
 
-test('AI provider availability distinguishes real unconfigured Anthropic vs deterministic double', async () => {
-  const live = new AnthropicAiProvider(null);
-  assert.equal(live.isAvailable(), false);
+test('AI provider availability distinguishes unconfigured free providers vs deterministic double', async () => {
+  const unconfigured = createConfiguredAiProvider(
+    loadEngineConfig({ AI_PROVIDER: 'groq' }),
+    { groqApiKey: null, geminiApiKey: null, openRouterApiKey: null },
+  );
+  assert.equal(unconfigured.isAvailable(), false);
   await assert.rejects(
     () =>
-      live.planBrowserAction({
+      unconfigured.planBrowserAction({
         stepIndex: 0,
         maxSteps: 5,
         url: 'http://127.0.0.1:3001/',
@@ -291,6 +316,10 @@ test('AI provider availability distinguishes real unconfigured Anthropic vs dete
       }),
     (err) => err instanceof EngineError && err.code === 'COMPONENT_UNAVAILABLE',
   );
+
+  const groq = new GroqAiProvider({ apiKey: null });
+  assert.equal(groq.capabilities.vision, false);
+  assert.equal(groq.isAvailable(), false);
 
   const testAi = new DeterministicTestAiProvider();
   assert.equal(testAi.kind, 'deterministic-test');
@@ -311,7 +340,7 @@ test('AI provider availability distinguishes real unconfigured Anthropic vs dete
 test('ScanOrchestrator validates lifecycle, emits contiguous events, and reports honest health', async () => {
   const config = loadEngineConfig({
     LABUG_ALLOW_LOCAL_DEMO: 'true',
-    LABUG_AI_PROVIDER: 'deterministic-test',
+    AI_PROVIDER: 'deterministic-test',
   });
   const events = new InMemoryScanEventStore();
   const orchestrator = new ScanOrchestrator(

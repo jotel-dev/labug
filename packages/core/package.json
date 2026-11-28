@@ -16,7 +16,6 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0",
     "@labug/shared": "workspace:*",
     "playwright": "1.65.1",
     "zod": "catalog:"
