@@ -13,6 +13,9 @@ const nextConfig = (phase) => ({
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1'],
+  outputFileTracingIncludes: {
+    '/**': ['../../packages/shared/fixtures/artifacts/**/*'],
+  },
   async headers() {
     return [
       {
