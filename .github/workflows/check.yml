@@ -32,6 +32,9 @@ jobs:
       - name: Activate pinned Rust toolchain when a contract exists
         if: hashFiles('contracts/Cargo.toml') != ''
         run: rustc --version
+      - name: Install Stellar CLI native prerequisites
+        if: hashFiles('contracts/Cargo.toml') != ''
+        run: sudo apt-get update && sudo apt-get install --yes libdbus-1-dev pkg-config
       - name: Install pinned Stellar CLI when a contract exists
         if: hashFiles('contracts/Cargo.toml') != ''
         run: cargo install --locked stellar-cli --version 30.0.1
