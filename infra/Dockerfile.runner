@@ -1,0 +1,35 @@
+# Pinned Labug restricted execution runner image.
+# Runs untrusted repository builds, reproduction tests, sabotage checks, bisect and fuzzing
+# as an unprivileged non-root user with no network and read-only root filesystem.
+FROM node:24.15.0-bookworm-slim@sha256:9f24a2f432b346f0e4f96d1b642362a2a8981f0a5c8f6e83558cf12961a96c0b
+
+ENV NODE_ENV=production \
+    PNPM_HOME=/opt/pnpm \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
+    HOME=/tmp/labug-home
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      git \
+      libnss3 \
+      libnspr4 \
+      libatk1.0-0 \
+      libatk-bridge2.0-0 \
+      libcups2 \
+      libdrm2 \
+      libxkbcommon0 \
+      libxcomposite1 \
+      libxdamage1 \
+      libxfixes3 \
+      libxrandr2 \
+      libgbm1 \
+      libasound2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g pnpm@12.16.1 \
+    && groupadd --gid 65532 labug \
+    && useradd --uid 65532 --gid 65532 --no-create-home --shell /usr/sbin/nologin labug \
+    && mkdir -p /workspace /repro /tmp/labug-home /opt/ms-playwright \
+    && chown -R 65532:65532 /workspace /repro /tmp/labug-home
+
+USER 65532:65532
+WORKDIR /workspace
