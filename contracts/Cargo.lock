@@ -1136,6 +1136,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "labug_escrow"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "labug_registry"
 version = "0.1.0"
 dependencies = [
