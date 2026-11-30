@@ -13,8 +13,9 @@ import {
   type VerificationResult,
 } from '@labug/shared/v1';
 import { hashManifest } from '@labug/shared/node';
-import { redactSecrets, verifyDetachedSignature } from '@labug/core';
-import { HttpLabugApiClient, LabugHttpError } from '@labug/api';
+import { redactSecrets } from '@labug/core/security';
+import { verifyDetachedSignature } from '@labug/core/evidence';
+import { HttpLabugApiClient, LabugHttpError } from '@labug/api/client';
 
 export interface CliIo {
   readonly stdout: (line: string) => void;
