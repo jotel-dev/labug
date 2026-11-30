@@ -287,6 +287,9 @@ importers:
       '@labug/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@labug/stellar':
+        specifier: workspace:*
+        version: link:../../packages/stellar
       fastify:
         specifier: 5.12.8
         version: 5.12.8

@@ -8,6 +8,7 @@ import {
   PlaywrightBrowserRunner,
   resolveAiCredentials,
 } from '@labug/core';
+import { SorobanEscrowClient, SorobanRegistryReader } from '@labug/stellar';
 import { loadApiConfig } from './config.js';
 import { buildApiServer } from './server.js';
 import { LabugSqliteStore } from './store.js';
@@ -28,6 +29,23 @@ export async function startApiServer(): Promise<void> {
     browser,
     config.engine.maxActionsPerScan,
   );
+  const rpcUrl = process.env['LABUG_STELLAR_RPC_URL']?.trim() || undefined;
+  const registryContractId =
+    process.env['LABUG_REGISTRY_CONTRACT_ID']?.trim() || undefined;
+  const escrowContractId =
+    process.env['LABUG_ESCROW_CONTRACT_ID']?.trim() || undefined;
+  const registryReader = registryContractId
+    ? new SorobanRegistryReader({
+        contractId: registryContractId,
+        ...(rpcUrl ? { rpcUrl } : {}),
+      })
+    : undefined;
+  const escrowClient = escrowContractId
+    ? new SorobanEscrowClient({
+        escrowContractId,
+        ...(rpcUrl ? { rpcUrl } : {}),
+      })
+    : undefined;
 
   const server = await buildApiServer({
     config,
@@ -37,6 +55,15 @@ export async function startApiServer(): Promise<void> {
     browser,
     sandbox,
     explorer,
+    ...(registryReader
+      ? { registryReader, stellarReady: true }
+      : { stellarReady: false }),
+    ...(escrowClient
+      ? {
+          escrowVerifier: (params) =>
+            escrowClient.verifyOrderTransaction(params),
+        }
+      : {}),
   });
 
   const shutdown = async () => {
@@ -60,7 +87,8 @@ export async function startApiServer(): Promise<void> {
       browserAvailable: browserReady,
       sandboxKind: sandbox.kind,
       sandboxAvailable: sandboxReady,
-      stellarAvailable: false,
+      stellarAvailable: Boolean(registryReader),
+      escrowConfigured: Boolean(escrowClient),
       localDemoAllowed: config.engine.allowLocalDemoOrigin,
     }),
   );
