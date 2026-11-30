@@ -311,7 +311,11 @@ impl LabugEscrow {
         }
 
         let token_client = token::Client::new(&env, &order.token);
-        token_client.transfer(&env.current_contract_address(), &order.provider, &order.amount);
+        token_client.transfer(
+            &env.current_contract_address(),
+            &order.provider,
+            &order.amount,
+        );
 
         order.status = OrderStatus::Settled;
         write_order(&env, &order);
@@ -340,7 +344,11 @@ impl LabugEscrow {
         }
 
         let token_client = token::Client::new(&env, &order.token);
-        token_client.transfer(&env.current_contract_address(), &order.provider, &order.amount);
+        token_client.transfer(
+            &env.current_contract_address(),
+            &order.provider,
+            &order.amount,
+        );
 
         order.status = OrderStatus::Settled;
         write_order(&env, &order);
@@ -393,7 +401,11 @@ impl LabugEscrow {
 
         let token_client = token::Client::new(&env, &order.token);
         if release_to_provider {
-            token_client.transfer(&env.current_contract_address(), &order.provider, &order.amount);
+            token_client.transfer(
+                &env.current_contract_address(),
+                &order.provider,
+                &order.amount,
+            );
             order.status = OrderStatus::Settled;
             write_order(&env, &order);
             OrderSettledEvent {
@@ -403,7 +415,11 @@ impl LabugEscrow {
             }
             .publish(&env);
         } else {
-            token_client.transfer(&env.current_contract_address(), &order.developer, &order.amount);
+            token_client.transfer(
+                &env.current_contract_address(),
+                &order.developer,
+                &order.amount,
+            );
             order.status = OrderStatus::Refunded;
             write_order(&env, &order);
             OrderRefundedEvent {
