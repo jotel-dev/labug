@@ -13,6 +13,7 @@ export const ApiConfigSchema = z.strictObject({
   corsOrigins: z.array(OriginSchema).max(32),
   authTokens: z.record(z.string().min(16), IdentifierSchema),
   sessionSecret: z.string().min(16).nullable(),
+  requirePaidRepair: z.boolean().optional(),
   engine: EngineConfigSchema,
 });
 
@@ -48,6 +49,7 @@ export function loadApiConfig(
     corsOrigins: rawCors,
     authTokens,
     sessionSecret,
+    requirePaidRepair: env['LABUG_REQUIRE_PAID_REPAIR'] === 'true',
     engine,
   });
 }

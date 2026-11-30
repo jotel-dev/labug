@@ -20,6 +20,7 @@ async function makeServer() {
   );
   const config = loadApiConfig({
     LABUG_DATABASE_PATH: ':memory:',
+    LABUG_REQUIRE_PAID_REPAIR: 'true',
     LABUG_API_TOKENS: JSON.stringify({
       'token-owner-1-16ch': 'owner-1',
       'token-owner-2-16ch': 'owner-2',
@@ -39,6 +40,10 @@ async function makeServer() {
       },
     },
     sandbox: new DisabledExecutionSandbox('test'),
+    escrowVerifier: async ({ transactionHash }) =>
+      transactionHash.startsWith('bad')
+        ? { ok: false, reason: 'On-chain transaction not found or mismatched' }
+        : { ok: true },
   });
   return { app, store };
 }
@@ -150,7 +155,23 @@ test('Repair orders enforce lifecycle state machine, owner isolation, and reject
   });
   assert.equal(crossOwner.statusCode, 404);
 
-  // 3. Cannot accept settlement before funding/evidence
+  // 3. Cannot bypass payment using original fix endpoint
+  const unpaidFix = await app.inject({
+    method: 'POST',
+    url: '/api/bugs/bug_test_order_1/fix',
+    headers: {
+      authorization: 'Bearer token-owner-1-16ch',
+      'idempotency-key': 'fix-unpaid-1',
+    },
+    payload: {
+      schemaVersion: SCHEMA_VERSION,
+      baseCommit: commit,
+      reproductionTestSha256: 'aa'.repeat(32),
+    },
+  });
+  assert.equal(unpaidFix.statusCode, 409);
+
+  // 4. Cannot accept settlement before funding/evidence
   const prematureAccept = await app.inject({
     method: 'POST',
     url: `/api/orders/${order.id}/escrow`,

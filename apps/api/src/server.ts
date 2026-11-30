@@ -102,6 +102,17 @@ export interface ApiServerDependencies {
   readonly patchEngine?: PatchEngine;
   readonly registryReader?: StellarRegistryReader;
   readonly stellarReady?: boolean;
+  readonly escrowVerifier?: (params: {
+    readonly orderId: string;
+    readonly transactionHash: string;
+    readonly expectedStatus: 'Funded' | 'Settled' | 'Refunded';
+    readonly expectedToken: string;
+    readonly expectedAmount: string;
+    readonly expectedProvider: string;
+    readonly expectedDeveloper: string | null;
+  }) => Promise<
+    { readonly ok: true } | { readonly ok: false; readonly reason: string }
+  >;
   readonly authenticateToken?: (token: string) => string | null;
 }
 
@@ -689,6 +700,17 @@ export async function buildApiServer(
         'Fix preconditions do not match stored commit or immutable reproduction digest',
       );
     }
+    if (
+      deps.config.requirePaidRepair &&
+      !deps.store.getFundedOrderForBug(bug.id, actorId)
+    ) {
+      return sendApiError(
+        reply,
+        req.id,
+        'STATE_CONFLICT',
+        'A funded escrow repair order is required before repair execution can begin',
+      );
+    }
     if (!deps.patchEngine) {
       return sendApiError(
         reply,
@@ -902,6 +924,31 @@ export async function buildApiServer(
           'Funding requires awaiting-funding state and a transaction hash',
         );
       }
+      if (!deps.escrowVerifier) {
+        return sendApiError(
+          reply,
+          req.id,
+          'COMPONENT_UNAVAILABLE',
+          'Stellar escrow verification adapter is unavailable',
+        );
+      }
+      const verification = await deps.escrowVerifier({
+        orderId: order.id,
+        transactionHash,
+        expectedStatus: 'Funded',
+        expectedToken: order.pricing.tokenAddress,
+        expectedAmount: order.pricing.amountStroops,
+        expectedProvider: order.providerAccount,
+        expectedDeveloper: developerAccount ?? order.developerAccount,
+      });
+      if (!verification.ok) {
+        return sendApiError(
+          reply,
+          req.id,
+          'STATE_CONFLICT',
+          verification.reason,
+        );
+      }
       const updated = deps.store.updateRepairOrder({
         ...order,
         status: 'funded',
@@ -919,6 +966,31 @@ export async function buildApiServer(
           req.id,
           'STATE_CONFLICT',
           'Acceptance requires submitted evidence and a settlement transaction hash',
+        );
+      }
+      if (!deps.escrowVerifier) {
+        return sendApiError(
+          reply,
+          req.id,
+          'COMPONENT_UNAVAILABLE',
+          'Stellar escrow verification adapter is unavailable',
+        );
+      }
+      const verification = await deps.escrowVerifier({
+        orderId: order.id,
+        transactionHash,
+        expectedStatus: 'Settled',
+        expectedToken: order.pricing.tokenAddress,
+        expectedAmount: order.pricing.amountStroops,
+        expectedProvider: order.providerAccount,
+        expectedDeveloper: order.developerAccount,
+      });
+      if (!verification.ok) {
+        return sendApiError(
+          reply,
+          req.id,
+          'STATE_CONFLICT',
+          verification.reason,
         );
       }
       const updated = deps.store.updateRepairOrder({
@@ -958,6 +1030,26 @@ export async function buildApiServer(
         'STATE_CONFLICT',
         'Refund requires funded, failed, or disputed state and a refund transaction hash',
       );
+    }
+    if (!deps.escrowVerifier) {
+      return sendApiError(
+        reply,
+        req.id,
+        'COMPONENT_UNAVAILABLE',
+        'Stellar escrow verification adapter is unavailable',
+      );
+    }
+    const verification = await deps.escrowVerifier({
+      orderId: order.id,
+      transactionHash,
+      expectedStatus: 'Refunded',
+      expectedToken: order.pricing.tokenAddress,
+      expectedAmount: order.pricing.amountStroops,
+      expectedProvider: order.providerAccount,
+      expectedDeveloper: order.developerAccount,
+    });
+    if (!verification.ok) {
+      return sendApiError(reply, req.id, 'STATE_CONFLICT', verification.reason);
     }
     const updated = deps.store.updateRepairOrder({
       ...order,

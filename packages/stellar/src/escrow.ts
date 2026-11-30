@@ -280,6 +280,55 @@ export class SorobanEscrowClient {
           : null,
     };
   }
+
+  async verifyOrderTransaction(params: {
+    readonly orderId: string;
+    readonly transactionHash: string;
+    readonly expectedStatus: OnChainEscrowOrder['status'];
+    readonly expectedToken: string;
+    readonly expectedAmount: string;
+    readonly expectedProvider: string;
+    readonly expectedDeveloper: string | null;
+  }): Promise<
+    { readonly ok: true } | { readonly ok: false; readonly reason: string }
+  > {
+    const tx = await this.#server.getTransaction(params.transactionHash);
+    if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      return {
+        ok: false,
+        reason: `Stellar transaction status is ${tx.status}, expected SUCCESS.`,
+      };
+    }
+    const order = await this.getOrder(params.orderId);
+    if (!order) {
+      return {
+        ok: false,
+        reason: 'Repair order not found on LabugEscrow contract.',
+      };
+    }
+    if (order.status !== params.expectedStatus) {
+      return {
+        ok: false,
+        reason: `On-chain order status is ${order.status}, expected ${params.expectedStatus}.`,
+      };
+    }
+    if (order.token !== params.expectedToken) {
+      return { ok: false, reason: 'On-chain token address mismatch.' };
+    }
+    if (order.amount !== params.expectedAmount) {
+      return { ok: false, reason: 'On-chain escrow amount mismatch.' };
+    }
+    if (order.provider !== params.expectedProvider) {
+      return { ok: false, reason: 'On-chain provider address mismatch.' };
+    }
+    if (
+      params.expectedDeveloper &&
+      order.developer !== params.expectedDeveloper
+    ) {
+      return { ok: false, reason: 'On-chain developer address mismatch.' };
+    }
+    return { ok: true };
+  }
 }
 
 export { DEPLOYED_TESTNET_CONTRACT_ID };

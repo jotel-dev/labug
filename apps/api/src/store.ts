@@ -742,6 +742,21 @@ export class LabugSqliteStore {
     return row ? RepairOrderSchema.parse(JSON.parse(row.order_json)) : null;
   }
 
+  getFundedOrderForBug(bugId: string, actorId: string): RepairOrder | null {
+    const rows = this.#db
+      .prepare(
+        'SELECT order_json FROM repair_orders WHERE bug_id = ? AND actor_id = ? ORDER BY created_at DESC',
+      )
+      .all(bugId, actorId) as { order_json: string }[];
+    for (const row of rows) {
+      const order = RepairOrderSchema.parse(JSON.parse(row.order_json));
+      if (order.status === 'funded') {
+        return order;
+      }
+    }
+    return null;
+  }
+
   listRepairOrders(actorId: string, limit = 25): RepairOrder[] {
     const bounded = Math.max(1, Math.min(100, Math.trunc(limit)));
     const rows = this.#db

@@ -120,24 +120,40 @@ pub struct OrderRefundedEvent {
 #[contract]
 pub struct LabugEscrow;
 
+const TTL_THRESHOLD_LEDGERS: u32 = 17_280; // ~1 day
+const TTL_EXTEND_LEDGERS: u32 = 518_400; // ~30 days
+
 fn read_config(env: &Env) -> Result<EscrowConfig, EscrowError> {
-    env.storage()
+    let config = env
+        .storage()
         .instance()
         .get(&DataKey::Config)
-        .ok_or(EscrowError::NotInitialized)
+        .ok_or(EscrowError::NotInitialized)?;
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD_LEDGERS, TTL_EXTEND_LEDGERS);
+    Ok(config)
 }
 
 fn read_order(env: &Env, order_id: &BytesN<32>) -> Result<RepairOrder, EscrowError> {
+    let key = DataKey::Order(order_id.clone());
+    let order = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(EscrowError::OrderNotFound)?;
     env.storage()
         .persistent()
-        .get(&DataKey::Order(order_id.clone()))
-        .ok_or(EscrowError::OrderNotFound)
+        .extend_ttl(&key, TTL_THRESHOLD_LEDGERS, TTL_EXTEND_LEDGERS);
+    Ok(order)
 }
 
 fn write_order(env: &Env, order: &RepairOrder) {
+    let key = DataKey::Order(order.order_id.clone());
+    env.storage().persistent().set(&key, order);
     env.storage()
         .persistent()
-        .set(&DataKey::Order(order.order_id.clone()), order);
+        .extend_ttl(&key, TTL_THRESHOLD_LEDGERS, TTL_EXTEND_LEDGERS);
 }
 
 #[contractimpl]
@@ -410,7 +426,11 @@ impl LabugEscrow {
         }
 
         let token_client = token::Client::new(&env, &order.token);
-        token_client.transfer(&env.current_contract_address(), &order.developer, &order.amount);
+        token_client.transfer(
+            &env.current_contract_address(),
+            &order.developer,
+            &order.amount,
+        );
 
         order.status = OrderStatus::Refunded;
         write_order(&env, &order);
@@ -435,7 +455,11 @@ impl LabugEscrow {
         }
 
         let token_client = token::Client::new(&env, &order.token);
-        token_client.transfer(&env.current_contract_address(), &order.developer, &order.amount);
+        token_client.transfer(
+            &env.current_contract_address(),
+            &order.developer,
+            &order.amount,
+        );
 
         order.status = OrderStatus::Refunded;
         write_order(&env, &order);

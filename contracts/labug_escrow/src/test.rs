@@ -183,7 +183,8 @@ fn rejects_invalid_token_amount_and_tampered_evidence() {
 
     // Unregistered proof rejected
     assert_eq!(
-        h.escrow.try_submit_evidence(&order_id, &proof, &b32(&h.env, 8), &repro, &repo, &commit),
+        h.escrow
+            .try_submit_evidence(&order_id, &proof, &b32(&h.env, 8), &repro, &repo, &commit),
         Err(Ok(EscrowError::EvidenceNotRegistered))
     );
 
