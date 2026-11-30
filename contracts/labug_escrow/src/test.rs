@@ -38,7 +38,6 @@ fn b20(env: &Env, seed: u8) -> BytesN<20> {
 
 struct Harness<'a> {
     env: Env,
-    admin: Address,
     developer: Address,
     provider: Address,
     token_id: Address,
@@ -67,7 +66,6 @@ fn setup<'a>() -> Harness<'a> {
 
     Harness {
         env,
-        admin,
         developer,
         provider,
         token_id,

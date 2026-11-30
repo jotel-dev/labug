@@ -214,7 +214,7 @@ impl LabugEscrow {
         }
 
         let token_client = token::Client::new(&env, &token);
-        token_client.transfer(&developer, &env.current_contract_address(), &amount);
+        token_client.transfer(&developer, env.current_contract_address(), &amount);
 
         let order = RepairOrder {
             order_id: order_id.clone(),
