@@ -230,6 +230,12 @@ function endpoint(url: URL, method: string) {
         schema: RepairOrderListResponseSchema,
         kind: 'read' as const,
       };
+    if (segments.length === 1 && method === 'POST')
+      return {
+        path: '/orders',
+        schema: RepairOrderSchema,
+        kind: 'mutation' as const,
+      };
     if (
       segments.length === 2 &&
       OrderIdSchema.safeParse(id).success &&
@@ -239,6 +245,17 @@ function endpoint(url: URL, method: string) {
         path: `/orders/${id}`,
         schema: RepairOrderSchema,
         kind: 'read' as const,
+      };
+    if (
+      segments.length === 3 &&
+      OrderIdSchema.safeParse(id).success &&
+      segments[2] === 'escrow' &&
+      method === 'POST'
+    )
+      return {
+        path: `/orders/${id}/escrow`,
+        schema: RepairOrderSchema,
+        kind: 'mutation' as const,
       };
   }
   if (area === 'bugs' && BugIdSchema.safeParse(id).success) {
