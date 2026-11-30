@@ -464,3 +464,5 @@ export class SorobanStellarAttestor implements StellarAttestor {
     return receipt;
   }
 }
+
+export * from './escrow.js';

@@ -5,6 +5,8 @@ import {
   FixJobSchema,
   HealthResponseSchema,
   ProofBundleSchema,
+  RepairOrderListResponseSchema,
+  RepairOrderSchema,
   ScanEventsResponseSchema,
   ScanJobSchema,
   ScanListResponseSchema,
@@ -12,11 +14,14 @@ import {
   type ApiError,
   type BugListResponse,
   type BugReport,
+  type CreateRepairOrderRequest,
   type FixJob,
   type FixRequest,
   type HealthResponse,
   type LabugApiClient,
   type ProofBundle,
+  type RecordEscrowAction,
+  type RepairOrder,
   type ScanEventsResponse,
   type ScanJob,
   type ScanRequest,
@@ -164,5 +169,39 @@ export class HttpLabugApiClient implements LabugApiClient {
     const response = await fetch(`${this.#baseUrl}/api/health`);
     const payload: unknown = await response.json();
     return HealthResponseSchema.parse(payload);
+  }
+
+  createRepairOrder(request: CreateRepairOrderRequest): Promise<RepairOrder> {
+    return this.#request(
+      '/api/orders',
+      { method: 'POST', body: request },
+      (raw) => RepairOrderSchema.parse(raw),
+    );
+  }
+
+  async listRepairOrders(): Promise<readonly RepairOrder[]> {
+    const res = await this.#request('/api/orders', { method: 'GET' }, (raw) =>
+      RepairOrderListResponseSchema.parse(raw),
+    );
+    return res.items;
+  }
+
+  getRepairOrder(orderId: string): Promise<RepairOrder> {
+    return this.#request(
+      `/api/orders/${encodeURIComponent(orderId)}`,
+      { method: 'GET' },
+      (raw) => RepairOrderSchema.parse(raw),
+    );
+  }
+
+  recordEscrowAction(
+    orderId: string,
+    action: RecordEscrowAction,
+  ): Promise<RepairOrder> {
+    return this.#request(
+      `/api/orders/${encodeURIComponent(orderId)}/escrow`,
+      { method: 'POST', body: action },
+      (raw) => RepairOrderSchema.parse(raw),
+    );
   }
 }

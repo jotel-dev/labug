@@ -7,10 +7,14 @@ import {
   BugListResponseSchema,
   BugReportSchema,
   canonicalize,
+  CreateRepairOrderRequestSchema,
   FixRequestSchema,
   HealthResponseSchema,
   IdentifierSchema,
+  OrderIdSchema,
   ProofBundleSchema,
+  RecordEscrowActionSchema,
+  RepairOrderSchema,
   ScanEventsResponseSchema,
   ScanIdSchema,
   ScanRequestSchema,
@@ -774,6 +778,194 @@ export async function buildApiServer(
       ...(deps.registryReader ? { registryReader: deps.registryReader } : {}),
     });
     return reply.code(200).header('Cache-Control', 'no-store').send(result);
+  });
+
+  app.get('/api/orders', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
+    const items = deps.store.listRepairOrders(actorId, 25);
+    return reply
+      .code(200)
+      .header('Cache-Control', 'no-store')
+      .send({ schemaVersion: SCHEMA_VERSION, items });
+  });
+
+  app.post('/api/orders', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
+    const parsed = CreateRepairOrderRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Invalid repair order request',
+      );
+    }
+    const bug = deps.store.getBug(parsed.data.bugId, actorId);
+    if (!bug) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Unknown bug');
+    }
+    const scan = deps.store.getScan(bug.scanId, actorId);
+    if (!scan) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Unknown scan');
+    }
+    const now = nowTimestamp();
+    const amountStroops = parsed.data.amountStroops ?? '50000000';
+    const xlmDisplay = `${(Number(amountStroops) / 10_000_000).toFixed(2)} XLM`;
+    const order = RepairOrderSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      id: `ord_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      scanId: scan.id,
+      bugId: bug.id,
+      actorId,
+      developerAccount: parsed.data.developerAccount ?? null,
+      providerAccount:
+        process.env['LABUG_PROVIDER_ACCOUNT'] ??
+        'GARAMJV2YXED7GJYFVVFXAKBRI5X3CXY5FY26UCXH4MJMPGUXAN73I6R',
+      escrowContractId: process.env['LABUG_ESCROW_CONTRACT_ID'] ?? null,
+      registryContractId:
+        process.env['LABUG_REGISTRY_CONTRACT_ID'] ??
+        'CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ',
+      pricing: {
+        currency: 'XLM',
+        tokenAddress:
+          'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+        decimals: 7,
+        amountStroops,
+        displayAmount: xlmDisplay,
+        disputeWindowSeconds: 3600,
+      },
+      repository: scan.request.repository,
+      reproHash: bug.reproduction?.test.sha256 ?? null,
+      patchHash: null,
+      proofId: null,
+      sabotageSummary: {
+        original: bug.reproduction ? 'failed' : 'not-run',
+        patched: 'not-run',
+        removed: 'not-run',
+        restored: 'not-run',
+      },
+      status: 'awaiting-funding',
+      deadlineAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+      createdAt: now,
+      updatedAt: now,
+      escrowTxHash: null,
+      settlementTxHash: null,
+      refundTxHash: null,
+      disputeReason: null,
+    });
+    deps.store.createRepairOrder(order);
+    return reply.code(201).header('Cache-Control', 'no-store').send(order);
+  });
+
+  app.get('/api/orders/:orderId', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
+    const { orderId } = req.params as { orderId: string };
+    if (!OrderIdSchema.safeParse(orderId).success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid order ID');
+    }
+    const order = deps.store.getRepairOrder(orderId, actorId);
+    if (!order) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Unknown repair order');
+    }
+    return reply.code(200).header('Cache-Control', 'no-store').send(order);
+  });
+
+  app.post('/api/orders/:orderId/escrow', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
+    const { orderId } = req.params as { orderId: string };
+    if (!OrderIdSchema.safeParse(orderId).success) {
+      return sendApiError(reply, req.id, 'INVALID_REQUEST', 'Invalid order ID');
+    }
+    const order = deps.store.getRepairOrder(orderId, actorId);
+    if (!order) {
+      return sendApiError(reply, req.id, 'NOT_FOUND', 'Unknown repair order');
+    }
+    const parsed = RecordEscrowActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return sendApiError(
+        reply,
+        req.id,
+        'INVALID_REQUEST',
+        'Invalid escrow action',
+      );
+    }
+    const now = nowTimestamp();
+    const { action, transactionHash, developerAccount, disputeReason } =
+      parsed.data;
+
+    if (action === 'fund') {
+      if (order.status !== 'awaiting-funding' || !transactionHash) {
+        return sendApiError(
+          reply,
+          req.id,
+          'STATE_CONFLICT',
+          'Funding requires awaiting-funding state and a transaction hash',
+        );
+      }
+      const updated = deps.store.updateRepairOrder({
+        ...order,
+        status: 'funded',
+        developerAccount: developerAccount ?? order.developerAccount,
+        escrowTxHash: transactionHash,
+        updatedAt: now,
+      });
+      return reply.code(200).header('Cache-Control', 'no-store').send(updated);
+    }
+
+    if (action === 'accept') {
+      if (order.status !== 'evidence-submitted' || !transactionHash) {
+        return sendApiError(
+          reply,
+          req.id,
+          'STATE_CONFLICT',
+          'Acceptance requires submitted evidence and a settlement transaction hash',
+        );
+      }
+      const updated = deps.store.updateRepairOrder({
+        ...order,
+        status: 'settled',
+        settlementTxHash: transactionHash,
+        updatedAt: now,
+      });
+      return reply.code(200).header('Cache-Control', 'no-store').send(updated);
+    }
+
+    if (action === 'dispute') {
+      if (order.status !== 'evidence-submitted') {
+        return sendApiError(
+          reply,
+          req.id,
+          'STATE_CONFLICT',
+          'Dispute is only allowed after evidence submission',
+        );
+      }
+      const updated = deps.store.updateRepairOrder({
+        ...order,
+        status: 'disputed',
+        disputeReason: disputeReason ?? 'Developer disputed repair evidence',
+        updatedAt: now,
+      });
+      return reply.code(200).header('Cache-Control', 'no-store').send(updated);
+    }
+
+    if (
+      !['funded', 'failed', 'disputed'].includes(order.status) ||
+      !transactionHash
+    ) {
+      return sendApiError(
+        reply,
+        req.id,
+        'STATE_CONFLICT',
+        'Refund requires funded, failed, or disputed state and a refund transaction hash',
+      );
+    }
+    const updated = deps.store.updateRepairOrder({
+      ...order,
+      status: 'refunded',
+      refundTxHash: transactionHash,
+      updatedAt: now,
+    });
+    return reply.code(200).header('Cache-Control', 'no-store').send(updated);
   });
 
   app.addHook('onClose', async () => {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Status } from '@/components/status';
 import { CopyButton } from '@/components/copy-button';
 import { ArtifactPanel } from '@/components/artifact-panel';
+import { EscrowPanel } from '@/components/escrow-panel';
 import { SabotageTimeline } from '@/components/sabotage-timeline';
 import { Notice, PageHeading, Severity } from '@/components/product-ui';
 import { useProduct } from '@/components/product-context';
@@ -305,6 +306,12 @@ export function BugDetails({
             reproduction={bug.status === 'confirmed' ? bug.reproduction : null}
             services={services}
             simulated={simulated}
+          />
+          <EscrowPanel
+            bugId={bug.id}
+            source={source}
+            hasReproduction={Boolean(bug.reproduction)}
+            hasSabotagePass={manifest?.sabotage.status === 'passed'}
           />
           <section>
             <h2 className="mb-4 text-sm font-semibold">Bisect and fuzz</h2>

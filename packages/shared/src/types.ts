@@ -33,3 +33,15 @@ export type ProofBundle = z.infer<typeof schemas.ProofBundleSchema>;
 export type ApiError = z.infer<typeof schemas.ApiErrorSchema>;
 export type HealthResponse = z.infer<typeof schemas.HealthResponseSchema>;
 export type DetachedSignature = z.infer<typeof schemas.DetachedSignatureSchema>;
+export type EscrowStatus = z.infer<typeof schemas.EscrowStatusSchema>;
+export type RepairPricing = z.infer<typeof schemas.RepairPricingSchema>;
+export type RepairOrder = z.infer<typeof schemas.RepairOrderSchema>;
+export type CreateRepairOrderRequest = z.infer<
+  typeof schemas.CreateRepairOrderRequestSchema
+>;
+export type RecordEscrowAction = z.infer<
+  typeof schemas.RecordEscrowActionSchema
+>;
+export type RepairOrderListResponse = z.infer<
+  typeof schemas.RepairOrderListResponseSchema
+>;

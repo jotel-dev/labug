@@ -6,7 +6,10 @@ import {
   BugReportSchema,
   FixJobSchema,
   HealthResponseSchema,
+  OrderIdSchema,
   ProofBundleSchema,
+  RepairOrderListResponseSchema,
+  RepairOrderSchema,
   SCHEMA_VERSION,
   ScanEventsResponseSchema,
   ScanIdSchema,
@@ -219,6 +222,24 @@ function endpoint(url: URL, method: string) {
         };
       }
     }
+  }
+  if (area === 'orders') {
+    if (segments.length === 1 && method === 'GET')
+      return {
+        path: '/orders',
+        schema: RepairOrderListResponseSchema,
+        kind: 'read' as const,
+      };
+    if (
+      segments.length === 2 &&
+      OrderIdSchema.safeParse(id).success &&
+      method === 'GET'
+    )
+      return {
+        path: `/orders/${id}`,
+        schema: RepairOrderSchema,
+        kind: 'read' as const,
+      };
   }
   if (area === 'bugs' && BugIdSchema.safeParse(id).success) {
     if (segments.length === 2 && method === 'GET')
