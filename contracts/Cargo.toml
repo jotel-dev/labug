@@ -1,5 +1,5 @@
 [workspace]
-members = ["labug_registry"]
+members = ["labug_registry", "labug_escrow"]
 resolver = "2"
 
 [workspace.package]

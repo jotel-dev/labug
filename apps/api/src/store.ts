@@ -6,12 +6,14 @@ import {
   canTransition,
   FixJobSchema,
   ProofBundleSchema,
+  RepairOrderSchema,
   ScanEventSchema,
   ScanJobSchema,
   SCHEMA_VERSION,
   type BugReport,
   type FixJob,
   type ProofBundle,
+  type RepairOrder,
   type ScanEvent,
   type ScanJob,
   type ScanStatus,
@@ -103,6 +105,17 @@ export class LabugSqliteStore {
         response_json TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (actor_id, route, idempotency_key)
+      );
+
+      CREATE TABLE IF NOT EXISTS repair_orders (
+        id TEXT PRIMARY KEY,
+        scan_id TEXT NOT NULL,
+        bug_id TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        order_json TEXT NOT NULL,
+        FOREIGN KEY (scan_id) REFERENCES scans(id) ON DELETE CASCADE,
+        FOREIGN KEY (bug_id) REFERENCES bugs(id) ON DELETE CASCADE
       );
     `);
   }
@@ -701,5 +714,74 @@ export class LabugSqliteStore {
       .prepare('SELECT bundle_json FROM proofs WHERE tx_hash = ?')
       .get(txHash) as { bundle_json: string } | undefined;
     return row ? ProofBundleSchema.parse(JSON.parse(row.bundle_json)) : null;
+  }
+
+  createRepairOrder(order: RepairOrder): RepairOrder {
+    const validated = RepairOrderSchema.parse(order);
+    this.#db
+      .prepare(
+        'INSERT INTO repair_orders (id, scan_id, bug_id, actor_id, created_at, order_json) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        validated.id,
+        validated.scanId,
+        validated.bugId,
+        validated.actorId,
+        validated.createdAt,
+        JSON.stringify(validated),
+      );
+    return validated;
+  }
+
+  getRepairOrder(orderId: string, actorId: string): RepairOrder | null {
+    const row = this.#db
+      .prepare(
+        'SELECT order_json FROM repair_orders WHERE id = ? AND actor_id = ?',
+      )
+      .get(orderId, actorId) as { order_json: string } | undefined;
+    return row ? RepairOrderSchema.parse(JSON.parse(row.order_json)) : null;
+  }
+
+  getFundedOrderForBug(bugId: string, actorId: string): RepairOrder | null {
+    const rows = this.#db
+      .prepare(
+        'SELECT order_json FROM repair_orders WHERE bug_id = ? AND actor_id = ? ORDER BY created_at DESC',
+      )
+      .all(bugId, actorId) as { order_json: string }[];
+    for (const row of rows) {
+      const order = RepairOrderSchema.parse(JSON.parse(row.order_json));
+      if (order.status === 'funded') {
+        return order;
+      }
+    }
+    return null;
+  }
+
+  listRepairOrders(actorId: string, limit = 25): RepairOrder[] {
+    const bounded = Math.max(1, Math.min(100, Math.trunc(limit)));
+    const rows = this.#db
+      .prepare(
+        'SELECT order_json FROM repair_orders WHERE actor_id = ? ORDER BY created_at DESC LIMIT ?',
+      )
+      .all(actorId, bounded) as { order_json: string }[];
+    return rows.map((row) =>
+      RepairOrderSchema.parse(JSON.parse(row.order_json)),
+    );
+  }
+
+  updateRepairOrder(order: RepairOrder): RepairOrder {
+    const validated = RepairOrderSchema.parse(order);
+    const result = this.#db
+      .prepare(
+        'UPDATE repair_orders SET order_json = ? WHERE id = ? AND actor_id = ?',
+      )
+      .run(JSON.stringify(validated), validated.id, validated.actorId);
+    if (result.changes === 0) {
+      throw new EngineError(
+        'NOT_FOUND',
+        `Unknown repair order ${validated.id}`,
+      );
+    }
+    return validated;
   }
 }

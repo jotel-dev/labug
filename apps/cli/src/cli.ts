@@ -13,8 +13,9 @@ import {
   type VerificationResult,
 } from '@labug/shared/v1';
 import { hashManifest } from '@labug/shared/node';
-import { redactSecrets, verifyDetachedSignature } from '@labug/core';
-import { HttpLabugApiClient, LabugHttpError } from '@labug/api';
+import { redactSecrets } from '@labug/core/security';
+import { verifyDetachedSignature } from '@labug/core/evidence';
+import { HttpLabugApiClient, LabugHttpError } from '@labug/api/client';
 
 export interface CliIo {
   readonly stdout: (line: string) => void;
@@ -283,16 +284,62 @@ export async function runCli(
   program
     .command('fix <bugId>')
     .description(
-      'Request isolated reproduction and patch generation for a confirmed bug (never auto-merges)',
+      'Request isolated reproduction and patch generation for a confirmed bug (or create a pay-per-fix escrow order with --order)',
     )
-    .requiredOption('--commit <sha>', '40-hex base Git commit')
-    .requiredOption(
+    .option('--commit <sha>', '40-hex base Git commit')
+    .option(
       '--repro-sha256 <sha256>',
       '64-hex SHA-256 of immutable reproduction test',
     )
+    .option(
+      '--order',
+      'Create a pay-per-verified-fix escrow order and return the dashboard payment URL',
+      false,
+    )
+    .option(
+      '--amount-stroops <stroops>',
+      'Escrow amount in integer stroops',
+      '50000000',
+    )
     .action(
-      async (bugId: string, opts: { commit: string; reproSha256: string }) => {
+      async (
+        bugId: string,
+        opts: {
+          commit?: string;
+          reproSha256?: string;
+          order: boolean;
+          amountStroops: string;
+        },
+      ) => {
         const globalOpts = getGlobal();
+        if (opts.order) {
+          if (!(globalOpts.client instanceof HttpLabugApiClient)) {
+            io.stderr('Repair order creation requires HTTP API client');
+            exitCode = 2;
+            return;
+          }
+          const order = await globalOpts.client.createRepairOrder({
+            schemaVersion: SCHEMA_VERSION,
+            bugId,
+            amountStroops: opts.amountStroops,
+          });
+          const dashboardBase = (
+            env['LABUG_WEB_URL'] ?? 'https://labug-six.vercel.app'
+          ).replace(/\/+$/, '');
+          const paymentUrl = `${dashboardBase}/bugs/${bugId}?order=${order.id}&mode=api`;
+          formatOut(io, globalOpts.json, { ...order, paymentUrl }, [
+            `Created repair order ${order.id} for bug ${order.bugId} (${order.pricing.displayAmount}, status=${order.status})`,
+            `Authorize escrow payment in dashboard: ${paymentUrl}`,
+          ]);
+          return;
+        }
+        if (!opts.commit || !opts.reproSha256) {
+          io.stderr(
+            '--commit and --repro-sha256 are required unless using --order',
+          );
+          exitCode = 2;
+          return;
+        }
         const parsed = FixRequestSchema.safeParse({
           schemaVersion: SCHEMA_VERSION,
           baseCommit: opts.commit,
