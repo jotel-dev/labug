@@ -278,11 +278,8 @@ impl LabugEscrow {
                 base_commit.into_val(&env),
             ],
         );
-        let registered = env.invoke_contract::<bool>(
-            &config.registry,
-            &Symbol::new(&env, "verify"),
-            args,
-        );
+        let registered =
+            env.invoke_contract::<bool>(&config.registry, &Symbol::new(&env, "verify"), args);
         if !registered {
             return Err(EscrowError::EvidenceNotRegistered);
         }
