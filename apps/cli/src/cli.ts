@@ -236,9 +236,15 @@ export async function runCli(
           idempotencyKey,
         );
 
+        const dashboardBase = (
+          env['LABUG_WEB_URL'] ?? 'https://labug-six.vercel.app'
+        ).replace(/\/+$/, '');
+        const dashboardUrl = `${dashboardBase}/scans/${job.id}?mode=api`;
+
         if (!opts.wait) {
-          formatOut(io, globalOpts.json, job, [
+          formatOut(io, globalOpts.json, { ...job, dashboardUrl }, [
             `Queued scan ${job.id} (status=${job.status}, phase=${job.phase})`,
+            `Dashboard: ${dashboardUrl}`,
           ]);
           return;
         }

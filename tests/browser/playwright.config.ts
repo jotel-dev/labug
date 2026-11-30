@@ -21,6 +21,7 @@ export default defineConfig({
     'experience.spec.ts',
     'live-adapter.spec.ts',
     'backend-bridge.spec.ts',
+    'cli-installation.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,

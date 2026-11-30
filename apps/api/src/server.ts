@@ -420,6 +420,15 @@ export async function buildApiServer(
       .send(body);
   });
 
+  app.get('/api/scans', async (req, reply) => {
+    const actorId = authenticate(req.headers.authorization, req.headers.cookie);
+    const items = deps.store.listScans(actorId, 25);
+    return reply
+      .code(200)
+      .header('Cache-Control', 'no-store')
+      .send({ schemaVersion: SCHEMA_VERSION, items });
+  });
+
   app.post('/api/scans', async (req, reply) => {
     const actorId = authenticate(req.headers.authorization, req.headers.cookie);
     const idempotencyKey = requireIdempotencyKey(

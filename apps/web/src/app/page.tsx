@@ -6,12 +6,11 @@ import {
   FileCheck2,
   GitCompareArrows,
   Search,
-  Terminal,
 } from 'lucide-react';
 import { Navigation } from '@/components/navigation';
 import { Button } from '@/components/ui/button';
 import { ProductPreview } from '@/components/product-preview';
-import { CodeView } from '@/components/code-view';
+import { DeveloperInstallation } from '@/components/developer-installation';
 import { configuredSourceMode } from '@/lib/web-config.server';
 import { sourceHref } from '@/lib/product-services';
 export default async function Home({
@@ -84,8 +83,17 @@ export default async function Home({
             </div>
             <p className="mt-5 max-w-lg text-xs leading-6 text-muted-foreground">
               For authorized web applications, starting with Stellar apps.
-              Engine and chain integration are pending; the walkthrough is
-              explicitly simulated.
+              Soroban registry deployed on Stellar Testnet:{' '}
+              <a
+                className="break-all font-mono text-primary underline-offset-4 hover:underline"
+                href="https://lab.stellar.org/r/testnet/contract/CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ
+              </a>{' '}
+              (agent registration returned Unauthorized; full attestation and
+              remote backend remain pending).
             </p>
           </section>
           <ProductPreview />
@@ -156,33 +164,7 @@ export default async function Home({
             </p>
           </div>
         </section>
-        <section className="mt-16 grid gap-8 border-t pt-8 lg:grid-cols-2">
-          <div>
-            <Terminal className="mb-4 size-5 text-primary" aria-hidden="true" />
-            <h2 className="text-xl font-medium tracking-tight">
-              One workflow. Your preferred interface.
-            </h2>
-            <p className="mt-3 max-w-lg text-sm leading-7 text-muted-foreground">
-              CLI source is now available on the engine branch, using the shared
-              formats. These command names are a preview in this frontend
-              checkout; npm publication and genuine full-stack integration
-              remain unverified.
-            </p>
-            <a
-              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:underline"
-              href="https://github.com/jotel-dev/labug"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Follow development on GitHub
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </a>
-          </div>
-          <CodeView
-            title="CLI command preview"
-            text={'labug scan\nlabug fix\nlabug verify <tx-hash>'}
-          />
-        </section>
+        <DeveloperInstallation />
         <footer className="mt-14 flex flex-wrap justify-between gap-4 border-t pt-6 text-xs leading-6 text-muted-foreground">
           <span>labug / Find it. Fix it. Prove it.</span>
           <span>

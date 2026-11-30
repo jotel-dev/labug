@@ -7,6 +7,7 @@ import {
   ProofBundleSchema,
   ScanEventsResponseSchema,
   ScanJobSchema,
+  ScanListResponseSchema,
   VerificationResultSchema,
   type ApiError,
   type BugListResponse,
@@ -98,6 +99,13 @@ export class HttpLabugApiClient implements LabugApiClient {
       { method: 'GET' },
       (raw) => ScanJobSchema.parse(raw),
     );
+  }
+
+  async listScans(): Promise<readonly ScanJob[]> {
+    const res = await this.#request('/api/scans', { method: 'GET' }, (raw) =>
+      ScanListResponseSchema.parse(raw),
+    );
+    return res.items;
   }
 
   getEvents(scanId: string, after: number): Promise<ScanEventsResponse> {

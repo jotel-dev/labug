@@ -267,6 +267,16 @@ export class LabugSqliteStore {
     return row ? this.#rowToScanJob(row) : null;
   }
 
+  listScans(actorId: string, limit = 25): ScanJob[] {
+    const bounded = Math.max(1, Math.min(100, Math.trunc(limit)));
+    const rows = this.#db
+      .prepare(
+        'SELECT * FROM scans WHERE actor_id = ? ORDER BY created_at DESC LIMIT ?',
+      )
+      .all(actorId, bounded) as Record<string, unknown>[];
+    return rows.map((row) => this.#rowToScanJob(row));
+  }
+
   scanExists(scanId: string): boolean {
     const row = this.#db
       .prepare('SELECT id FROM scans WHERE id = ?')

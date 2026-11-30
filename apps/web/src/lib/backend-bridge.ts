@@ -4,47 +4,101 @@ import {
   BugIdSchema,
   BugListResponseSchema,
   BugReportSchema,
+  FixJobSchema,
   HealthResponseSchema,
   ProofBundleSchema,
   SCHEMA_VERSION,
   ScanEventsResponseSchema,
   ScanIdSchema,
   ScanJobSchema,
+  ScanListResponseSchema,
   Sha256Schema,
   VerificationResultSchema,
   type ApiError,
 } from '@labug/shared/v1';
 
-/** Server-only local owner access, separate from the public HTTP configuration. */
+/** Server-only owner access, separate from the public HTTP configuration. */
 export type BridgeConfiguration = Readonly<{
+  mode: 'local' | 'remote';
   origin: string;
   backend: string;
   token: string;
   username: string;
   password: string;
+  executionVerified: boolean;
 }>;
+
+function isPrivateOrLoopbackHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (
+    lower === 'localhost' ||
+    lower === '127.0.0.1' ||
+    lower === '[::1]' ||
+    lower === '::1' ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+  if (!ipv4) return false;
+  const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+  return (
+    a === 10 ||
+    a === 127 ||
+    a === 0 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  );
+}
 
 export function bridgeConfiguration(
   env: Readonly<Record<string, string | undefined>>,
 ): BridgeConfiguration | null {
-  if (env['LABUG_LOCAL_BRIDGE'] !== 'enabled') return null;
-  const origin = env['LABUG_BRIDGE_ORIGIN'] ?? 'http://127.0.0.1:3000';
-  const backend = env['LABUG_BACKEND_URL'] ?? 'http://127.0.0.1:3002';
+  const localEnabled = env['LABUG_LOCAL_BRIDGE'] === 'enabled';
+  const remoteEnabled = env['LABUG_REMOTE_BRIDGE'] === 'enabled';
+  if (!localEnabled && !remoteEnabled) return null;
+
+  const mode = localEnabled ? ('local' as const) : ('remote' as const);
+  const origin =
+    env['LABUG_BRIDGE_ORIGIN'] ??
+    (mode === 'local' ? 'http://127.0.0.1:3000' : '');
+  const backend =
+    env['LABUG_BACKEND_URL'] ??
+    (mode === 'local' ? 'http://127.0.0.1:3002' : '');
+
   for (const value of [origin, backend]) {
+    if (!value) {
+      throw new Error('Bridge origin and backend URL are required.');
+    }
     const url = new URL(value);
-    if (
-      url.protocol !== 'http:' ||
-      url.hostname !== '127.0.0.1' ||
-      url.origin !== value ||
-      !url.port ||
-      url.port === '3001'
-    )
-      throw new Error(
-        'The local bridge requires exact numeric loopback origins.',
-      );
+    if (mode === 'local') {
+      if (
+        url.protocol !== 'http:' ||
+        url.hostname !== '127.0.0.1' ||
+        url.origin !== value ||
+        !url.port ||
+        url.port === '3001'
+      )
+        throw new Error(
+          'The local bridge requires exact numeric loopback origins.',
+        );
+    } else {
+      if (
+        url.protocol !== 'https:' ||
+        url.origin !== value ||
+        url.username ||
+        url.password ||
+        isPrivateOrLoopbackHost(url.hostname)
+      )
+        throw new Error(
+          'The remote bridge requires exact public HTTPS origins.',
+        );
+    }
   }
   if (origin === backend)
-    throw new Error('The backend must have its own port.');
+    throw new Error('The backend must have its own origin.');
   const token = env['LABUG_BACKEND_TOKEN'] ?? '';
   const username = env['LABUG_BRIDGE_USERNAME'] ?? 'member-1';
   const password = env['LABUG_BRIDGE_PASSWORD'] ?? '';
@@ -56,9 +110,17 @@ export function bridgeConfiguration(
     [token, password].some((value) => /placeholder|changeme|^</i.test(value))
   )
     throw new Error(
-      'The local bridge needs distinct private owner and backend credentials.',
+      'The bridge needs distinct private owner and backend credentials.',
     );
-  return { origin, backend, token, username, password };
+  return {
+    mode,
+    origin,
+    backend,
+    token,
+    username,
+    password,
+    executionVerified: env['LABUG_EXECUTION_VERIFIED'] === 'true',
+  };
 }
 
 function failure(
@@ -116,6 +178,12 @@ function endpoint(url: URL, method: string) {
     return {
       path: '/health',
       schema: HealthResponseSchema,
+      kind: 'read' as const,
+    };
+  if (segments.length === 1 && area === 'scans' && method === 'GET')
+    return {
+      path: '/scans',
+      schema: ScanListResponseSchema,
       kind: 'read' as const,
     };
   if (segments.length === 1 && area === 'scans' && method === 'POST')
@@ -248,9 +316,10 @@ export async function backendBridge(
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
   const site = request.headers.get('sec-fetch-site');
+  const expectedProto = new URL(config.origin).protocol.replace(':', '');
   if (
     // Next may reconstruct an internal Request URL using localhost. The exact
-    // incoming Host plus Origin/forwarding guards bind the public local origin.
+    // incoming Host plus Origin/forwarding guards bind the public origin.
     request.headers.get('host') !== new URL(config.origin).host ||
     (origin !== null && origin !== config.origin) ||
     (site !== null && site !== 'same-origin' && site !== 'none') ||
@@ -260,7 +329,7 @@ export async function backendBridge(
       request.headers.get('x-forwarded-host') !==
         new URL(config.origin).host) ||
     (request.headers.has('x-forwarded-proto') &&
-      request.headers.get('x-forwarded-proto') !== 'http')
+      request.headers.get('x-forwarded-proto') !== expectedProto)
   )
     return failure(
       403,
@@ -289,12 +358,90 @@ export async function backendBridge(
       status: 303,
       headers: { Location: '/dashboard?mode=api', 'Cache-Control': 'no-store' },
     });
-  if (route.kind === 'mutation')
-    return failure(
-      503,
-      'COMPONENT_UNAVAILABLE',
-      'Live scan and fix execution is blocked until the restricted browser and execution runner are verified. No job was submitted.',
-    );
+  if (route.kind === 'mutation') {
+    if (!config.executionVerified) {
+      return failure(
+        503,
+        'COMPONENT_UNAVAILABLE',
+        'Live scan and fix execution is blocked until the restricted browser and execution runner are verified. No job was submitted.',
+      );
+    }
+    const idempotencyKey = request.headers.get('idempotency-key') ?? '';
+    if (!/^[A-Za-z0-9._~:-]{1,128}$/.test(idempotencyKey)) {
+      return failure(
+        400,
+        'INVALID_REQUEST',
+        'Valid Idempotency-Key header is required.',
+      );
+    }
+    const rawBody = await request.text();
+    if (Buffer.byteLength(rawBody, 'utf8') > 65_536) {
+      return failure(
+        413,
+        'INVALID_REQUEST',
+        'Request body exceeds 64 KiB limit.',
+      );
+    }
+    const mutationSchema =
+      route.path === '/scans' ? ScanJobSchema : FixJobSchema;
+    const signal = AbortSignal.any([
+      request.signal,
+      AbortSignal.timeout(10_000),
+    ]);
+    try {
+      const response = await fetcher(`${config.backend}/api${route.path}`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${config.token}`,
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: rawBody,
+        signal,
+        redirect: 'error',
+        cache: 'no-store',
+        credentials: 'omit',
+      });
+      const text = await boundedJson(response, signal);
+      if (
+        [config.token, config.password].some((secret) => text.includes(secret))
+      )
+        throw new Error('Backend response contains a credential');
+      const data: unknown = JSON.parse(text);
+      if (containsCredential(data, [config.token, config.password]))
+        throw new Error('Backend JSON contains a credential');
+      if (!response.ok) {
+        const parsed = ApiErrorSchema.safeParse(data);
+        if (!parsed.success || response.status < 400 || response.status > 599)
+          throw new Error('Invalid backend error');
+        return Response.json(parsed.data, {
+          status: response.status,
+          headers: {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+      const parsed = mutationSchema.safeParse(data);
+      if (!parsed.success) throw new Error('Invalid backend mutation response');
+      return Response.json(parsed.data, {
+        status: response.status,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    } catch {
+      return failure(
+        signal.aborted ? 504 : 502,
+        signal.aborted ? 'TIMEOUT' : 'UPSTREAM_FAILED',
+        signal.aborted
+          ? 'The backend request ended before a response was accepted.'
+          : 'The backend response is unavailable or invalid. No fixture data was substituted.',
+      );
+    }
+  }
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
   try {
     const response = await fetcher(`${config.backend}/api${route.path}`, {

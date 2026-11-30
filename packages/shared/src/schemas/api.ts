@@ -6,7 +6,7 @@ import {
   ScanIdSchema,
   VersionSchema,
 } from './primitives.js';
-import { BugReportSchema, ScanEventSchema } from './jobs.js';
+import { BugReportSchema, ScanEventSchema, ScanJobSchema } from './jobs.js';
 import {
   AttestableManifestSchema,
   DetachedSignatureSchema,
@@ -43,6 +43,15 @@ export const ScanEventsResponseSchema = z
     }
     return value.nextAfter === previous;
   }, 'Events must be contiguous, ordered, and belong to the requested scan');
+export const ScanListResponseSchema = z
+  .strictObject({
+    schemaVersion: VersionSchema,
+    items: z.array(ScanJobSchema).max(100),
+  })
+  .refine(
+    (value) =>
+      new Set(value.items.map((scan) => scan.id)).size === value.items.length,
+  );
 export const BugListResponseSchema = z
   .strictObject({
     schemaVersion: VersionSchema,

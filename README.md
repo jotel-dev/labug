@@ -2,6 +2,14 @@
 
 **Find it. Fix it. Prove it.** Independent testing and verification for authorized web applications, starting with Stellar apps. Evidence integrity is not software correctness.
 
+## Deployed Stellar Testnet & Live Preview
+
+- **Live Frontend (Vercel):** https://labug-six.vercel.app (explicitly labelled demonstration mode; no remote Fastify backend is hosted yet)
+- **Stellar Testnet Contract ID:** `CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ` ([Lab Explorer](https://lab.stellar.org/r/testnet/contract/CAMCMUXOSCFDGBNL6QLYBRX4OEOUASTE7PWIJTLVGDLCH7LGFGR32FBQ))
+- **Deployment Transaction:** `d2ffdf91b687b07541232821084f5089eb0fe245d180d79f5683e28a054a750d` ([Horizon Explorer](https://stellar.expert/explorer/testnet/tx/d2ffdf91b687b07541232821084f5089eb0fe245d180d79f5683e28a054a750d))
+- **Source Revision & WASM SHA-256:** commit `96e2bf0`, `1e621a3787424c8601eca74f45eaa4e703d7be5dab21da26d8cfd9633cfd0697`
+- **Honest Status:** Contract deployed and verified on Stellar Testnet; initial `register_agent` simulation returned `Unauthorized (#1)` and was not submitted. Full production attestation and remote backend connectivity remain pending.
+
 ## Repository status
 
 On `feat/frontend`, F4-B reconciles the completed frontend/demo with verified main and Member 3's separately approved free-provider engine update. The Next.js product, Fastify API, SQLite store, CLI, engine phase classes and controlled integration tests are present. [Exact startup and local owner authentication](docs/frontend/F4-LIVE-STARTUP.md) keep backend credentials server-side; no browser-to-Fastify CORS is needed for the same-origin bridge. Genuine scan/fix mutations stay blocked until restricted browser execution is verified.
